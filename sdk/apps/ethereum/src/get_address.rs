@@ -2,8 +2,7 @@ use crate::{
     common::COIN,
     definitions::Definitions,
     helpers::address_from_bytes,
-    keychain::{Keychain, PATTERNS_ADDRESS, schemas_from_network},
-    paths::Bip32Path,
+    paths::{Bip32Path, PATTERNS_ADDRESS},
     proto::{
         common::button_request::ButtonRequestType,
         ethereum::{Address, GetAddress},
@@ -17,12 +16,10 @@ pub fn get_address(msg: GetAddress) -> Result<Address> {
     let dp: Bip32Path = Bip32Path::from_slice(&msg.address_n);
 
     let slip44 = dp.slip44();
-    let encoded_network = msg.encoded_network.as_ref().map(|buf| buf.as_ref());
+    let encoded_network = msg.encoded_network.as_deref();
     let definitions = Definitions::from_encoded(encoded_network, None, None, slip44)?;
-    let schemas = schemas_from_network(&PATTERNS_ADDRESS, definitions.slip44())?;
-    let keychain = Keychain::new(schemas);
 
-    dp.validate(&keychain)?;
+    crypto::verify_derivation_path(dp.as_slice(), encoded_network, None, None)?;
 
     let pubkey_hash = crypto::get_eth_pubkey_hash(dp.as_ref(), encoded_network, None)?;
     let address = address_from_bytes(&pubkey_hash, Some(definitions.network()));

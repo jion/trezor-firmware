@@ -2,7 +2,6 @@ use crate::{
     common::require_confirm_address,
     definitions::Definitions,
     helpers::{address_from_bytes, decode_typed_data},
-    keychain::{Keychain, PATTERNS_ADDRESS, schemas_from_network},
     paths::Bip32Path,
     proto::{
         common::button_request::ButtonRequestType,
@@ -36,7 +35,6 @@ use std::{
 use trezor_app_sdk::{
     Error, Result,
     crypto::{self, keccak_256},
-    info,
     ui::{self, StrExt},
     unwrap,
 };
@@ -44,31 +42,15 @@ use trezor_app_sdk::{
 /// Ethereum uses Bitcoin xpub format
 pub fn sign_typed_data(msg: SignTypedData) -> Result<TypedDataSignature> {
     let dp = Bip32Path::from_slice(&msg.address_n);
-
-    let slip44 = dp.slip44();
-    let definitions = Definitions::from_encoded(
-        msg.definitions
-            .as_ref()
-            .and_then(|d| d.encoded_network.as_ref().map(|v| v.as_slice())),
-        msg.definitions
-            .as_ref()
-            .and_then(|d| d.encoded_token.as_ref().map(|v| v.as_slice())),
-        None,
-        slip44,
-    )?;
-
-    let schemas = schemas_from_network(&PATTERNS_ADDRESS, definitions.slip44())?;
-    let keychain = Keychain::new(schemas);
-
-    dp.validate(&keychain)?;
-
     let (encoded_network, encoded_token) = match &msg.definitions {
-        Some(def) => (
-            def.encoded_network.as_ref().map(|d| d.as_ref()),
-            def.encoded_token.as_ref().map(|d| d.as_ref()),
-        ),
+        Some(def) => (def.encoded_network.as_deref(), def.encoded_token.as_deref()),
         None => (None, None),
     };
+
+    let slip44 = dp.slip44();
+    let definitions = Definitions::from_encoded(encoded_network, encoded_token, None, slip44)?;
+
+    crypto::verify_derivation_path(dp.as_slice(), encoded_network, encoded_token, None)?;
 
     let address_bytes = crypto::get_eth_pubkey_hash(dp.as_ref(), encoded_network, encoded_token)?;
 

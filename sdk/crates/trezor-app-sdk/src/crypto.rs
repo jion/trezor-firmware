@@ -18,16 +18,15 @@ use crate::low_level_api::get_crypto_or_die;
 pub use crate::low_level_api::{
     ed25519_cosi_combine_publickeys, ed25519_sign_open, keccak_256, sha3_256,
 };
-use crate::service::{CoreIpcService, Error, NoUtilHandler};
-use crate::unwrap;
+use crate::service::{CoreIpcService, NoUtilHandler};
 use crate::util::Timeout;
+use crate::{Error, Result, unwrap};
 pub type ArchivedTrezorCryptoEnum<'a> = Archived<TrezorCryptoEnum<'a>>;
 
 // ============================================================================
 // Helper Functions
 // ============================================================================
 
-type Result<T> = core::result::Result<T, Error<'static>>;
 type CryptoResult = Result<TrezorCryptoResult>;
 
 fn ipc_crypto_call<'a>(value: &TrezorCryptoEnum<'a>) -> CryptoResult {
@@ -65,7 +64,7 @@ pub fn get_xpub(address_n: &[u32]) -> Result<String<150>> {
         Ok(xpub)
     } else {
         // TODO: proper error type
-        Err(Error::Timeout)
+        Err(Error::DataError("Failed to get xpub"))
     }
 }
 
@@ -86,7 +85,7 @@ pub fn get_eth_pubkey_hash(
         Ok(hash)
     } else {
         // TODO: proper error type
-        Err(Error::Timeout)
+        Err(Error::DataError("Failed to get ethereum pubkey hash"))
     }
 }
 
@@ -111,7 +110,7 @@ pub fn sign_typed_hash(
         Ok(signature)
     } else {
         // TODO: proper error type
-        Err(Error::Timeout)
+        Err(Error::DataError("Failed to sign typed hash"))
     }
 }
 
@@ -134,7 +133,7 @@ pub fn check_address_mac(
         Ok(valid)
     } else {
         // TODO: proper error type
-        Err(Error::Timeout)
+        Err(Error::DataError("Failed to check address MAC"))
     }
 }
 
@@ -155,7 +154,7 @@ pub fn get_address_mac(
         Ok(mac)
     } else {
         // TODO: proper error type
-        Err(Error::Timeout)
+        Err(Error::DataError("Failed to get address MAC"))
     }
 }
 
@@ -170,7 +169,30 @@ pub fn verify_nonce_cache(nonce: &[u8]) -> Result<bool> {
         Ok(valid)
     } else {
         // TODO: proper error type
-        Err(Error::Timeout)
+        Err(Error::DataError("Failed to verify nonce cache"))
+    }
+}
+
+pub fn verify_derivation_path(
+    address_n: &[u32],
+    encoded_network: Option<&[u8]>,
+    encoded_token: Option<&[u8]>,
+    chain_id: Option<u64>,
+) -> Result<()> {
+    let value = TrezorCryptoEnum::VerifyDerivationPath {
+        address_n: address_n.into(),
+        encoded_network: encoded_network.map(|network| network.into()),
+        encoded_token: encoded_token.map(|token| token.into()),
+        chain_id,
+    };
+
+    let res = ipc_crypto_call(&value);
+
+    if matches!(res, Ok(TrezorCryptoResult::Boolean(true))) {
+        Ok(())
+    } else {
+        // TODO: proper error type
+        Err(Error::DataError("Forbidden key path"))
     }
 }
 
@@ -237,6 +259,7 @@ pub fn nist256p1_verify(public_key: &[u8], signature: &[u8], digest: &[u8; 32]) 
     }
 }
 
+#[cfg_attr(feature = "test", derive(Debug))]
 pub struct Sha256 {
     ctx: SHA256_CTX,
 }

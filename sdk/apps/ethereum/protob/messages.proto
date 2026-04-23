@@ -32,26 +32,6 @@ enum MessageType {
   MessageType_TypedDataValueAck      = 15;
   MessageType_TypedDataSignature     = 16;
   MessageType_SignTypedHash          = 17;
-  MessageType_Success                        = 18;
+  MessageType_Success                = 18;
 
 }
-
-// [(wire_in) = true]
-// [(wire_out) = true]
-// [(wire_in) = true]
-// [(wire_out) = true]
-// [(wire_in) = true]
-// [(wire_in) = true]
-// [(wire_out) = true]
-// [(wire_in) = true]
-// [(wire_in) = true]
-// [(wire_in) = true]
-//  [(wire_out) = true]
-//  [(wire_in) = true]
-//  [(wire_out) = true]
-//  [(wire_in) = true]
-//  [(wire_out) = true]
-//  [(wire_in) = true]
-//  [(wire_out) = true]
-//  [(wire_in) = true]
-//  [(wire_out) = true]

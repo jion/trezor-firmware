@@ -127,6 +127,32 @@ extern "C" fn new_deserialize_crypto_message(
                 )
                     .try_into()?
             }
+            ArchivedTrezorCryptoEnum::VerifyDerivationPath {
+                address_n,
+                encoded_network,
+                encoded_token,
+                chain_id,
+            } => {
+                let network_obj = match encoded_network.as_ref() {
+                    Some(network) => Obj::try_from(network.as_slice())?,
+                    None => Obj::const_none(),
+                };
+                let token_obj = match encoded_token.as_ref() {
+                    Some(token) => Obj::try_from(token.as_slice())?,
+                    None => Obj::const_none(),
+                };
+                let chain_id_obj = match chain_id.as_ref() {
+                    Some(id) => Obj::try_from(id.to_native())?,
+                    None => Obj::const_none(),
+                };
+                (
+                    obj_from_dp_slice(address_n),
+                    network_obj,
+                    token_obj,
+                    chain_id_obj,
+                )
+                    .try_into()?
+            }
         };
 
         Ok(result)
@@ -155,7 +181,6 @@ extern "C" fn new_send_crypto_result(n_args: usize, args: *const Obj, kwargs: *m
             TrezorCryptoResult::Xpub(unwrap!(String::from_slice(slice)))
         } else if obj.is_bytes() {
             let data = unwrap!(unsafe { crate::micropython::buffer::get_buffer(obj) });
-            dbg_println!("Data with length: {}", data.len());
             match data.len() {
                 65 => TrezorCryptoResult::Signature(unwrap!(data.try_into())),
                 32 => TrezorCryptoResult::AddressMac(unwrap!(data.try_into())),

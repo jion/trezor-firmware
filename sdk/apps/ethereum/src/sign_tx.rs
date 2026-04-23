@@ -5,7 +5,6 @@ use crate::{
     },
     definitions::Definitions,
     helpers::{bytes_from_address, format_ethereum_amount, get_fee_items_regular},
-    keychain::{Keychain, PATTERNS_ADDRESS, schemas_from_network},
     paths::{Bip32Path, unharden},
     payment_request::PaymentRequestVerifier,
     proto::{
@@ -20,7 +19,7 @@ use primitive_types::U256;
 #[cfg(test)]
 use std::{vec, vec::Vec};
 use trezor_app_sdk::{
-    Error, Result, crypto, info,
+    Error, Result, crypto,
     ui::{self, Property},
 };
 
@@ -61,26 +60,21 @@ pub fn sign_tx(mut msg: SignTx) -> Result<TxRequest> {
         .data_initial_chunk
         .as_deref()
         .ok_or(Error::DataError("Missing data initial chunk"))?;
-    let data_total = msg
+    let data_length = msg
         .data_length
         .ok_or(Error::DataError("Missing data length"))?;
 
     let dp = Bip32Path::from_slice(&msg.address_n);
-    let definitions = Definitions::from_encoded(
-        msg.definitions
-            .as_ref()
-            .and_then(|d| d.encoded_network.as_ref().map(|v| v.as_slice())),
-        msg.definitions
-            .as_ref()
-            .and_then(|d| d.encoded_token.as_ref().map(|v| v.as_slice())),
-        Some(msg.chain_id),
-        None,
-    )?;
 
-    let schemas = schemas_from_network(&PATTERNS_ADDRESS, definitions.slip44())?;
-    let keychain = Keychain::new(schemas);
+    let (encoded_network, encoded_token) = match &msg.definitions {
+        Some(def) => (def.encoded_network.as_deref(), def.encoded_token.as_deref()),
+        None => (None, None),
+    };
 
-    check_common_fields(data_total, data_initial_chunk, to, msg.chain_id)?;
+    let definitions =
+        Definitions::from_encoded(encoded_network, encoded_token, Some(msg.chain_id), None)?;
+
+    check_common_fields(data_length, data_initial_chunk, to, msg.chain_id)?;
 
     let address_bytes = bytes_from_address(to)?;
 
@@ -106,7 +100,12 @@ pub fn sign_tx(mut msg: SignTx) -> Result<TxRequest> {
     }
 
     // have the user confirm signing
-    dp.validate(&keychain)?;
+    crypto::verify_derivation_path(
+        dp.as_slice(),
+        encoded_network,
+        encoded_token,
+        Some(msg.chain_id),
+    )?;
 
     // TODO: better implement parsing int value from bytes
     assert!(msg.gas_price.len() <= 32);
@@ -135,7 +134,7 @@ pub fn sign_tx(mut msg: SignTx) -> Result<TxRequest> {
     confirm_tx_data(
         &dp,
         data_initial_chunk,
-        data_total,
+        data_length,
         value,
         &to,
         msg.chain_id,
@@ -160,10 +159,20 @@ pub fn sign_tx(mut msg: SignTx) -> Result<TxRequest> {
     // sign
     let mut data = Vec::new();
     data.extend_from_slice(data_initial_chunk);
-    let mut data_left = data_total - data_initial_chunk.len() as u32;
+    let mut data_left = data_length - data_initial_chunk.len() as u32;
 
     // Calculate total RLP length
-    let total_length = get_total_length(&msg, data_total)?;
+    let total_length = get_total_length(
+        nonce,
+        &msg.gas_price,
+        &msg.gas_limit,
+        &to,
+        value,
+        data_initial_chunk,
+        data_length,
+        msg.chain_id,
+        msg.tx_type,
+    )?;
     let mut rlp_buffer = Vec::new();
     rlp::write_header(&mut rlp_buffer, total_length, rlp::LIST_HEADER_BYTE, None);
 
@@ -190,7 +199,7 @@ pub fn sign_tx(mut msg: SignTx) -> Result<TxRequest> {
     } else {
         rlp::write_header(
             &mut rlp_buffer,
-            data_total,
+            data_length,
             rlp::STRING_HEADER_BYTE,
             Some(&data),
         );
@@ -265,39 +274,32 @@ fn sign_digest(msg: &SignTx, digest: &[u8; 32]) -> Result<TxRequest> {
     Ok(req)
 }
 
-pub fn get_total_length(msg: &SignTx, data_total: u32) -> Result<u32> {
+pub fn get_total_length(
+    nonce: &[u8],
+    gas_price: &[u8],
+    gas_limit: &[u8],
+    to: &str,
+    value: &[u8],
+    data_initial_chunk: &[u8],
+    data_length: u32,
+    chain_id: u64,
+    tx_type: Option<u32>,
+) -> Result<u32> {
     let mut length = 0;
 
-    if let Some(tx_type) = msg.tx_type {
+    if let Some(tx_type) = tx_type {
         length += rlp::length(&RLPItem::Int(tx_type.into()));
     }
 
-    let nonce = msg
-        .nonce
-        .as_deref()
-        .ok_or(Error::DataError("Missing nonce"))?;
-    let value = msg
-        .value
-        .as_deref()
-        .ok_or(Error::DataError("Missing value"))?;
-    let to_str = msg
-        .to
-        .as_deref()
-        .ok_or(Error::DataError("Missing to address"))?;
-    let data_initial_chunk = msg
-        .data_initial_chunk
-        .as_deref()
-        .ok_or(Error::DataError("Missing data initial chunk"))?;
-
-    let to_bytes = bytes_from_address(to_str)?;
+    let to_bytes = bytes_from_address(to)?;
 
     let fields: Vec<RLPItem> = vec![
         RLPItem::Bytes(nonce),
-        RLPItem::Bytes(&msg.gas_price),
-        RLPItem::Bytes(&msg.gas_limit),
+        RLPItem::Bytes(gas_price),
+        RLPItem::Bytes(gas_limit),
         RLPItem::Bytes(&to_bytes),
         RLPItem::Bytes(value),
-        RLPItem::Int(msg.chain_id.into()),
+        RLPItem::Int(chain_id.into()),
         RLPItem::Int(0.into()),
         RLPItem::Int(0.into()),
     ];
@@ -306,54 +308,8 @@ pub fn get_total_length(msg: &SignTx, data_total: u32) -> Result<u32> {
         length += rlp::length(field);
     }
 
-    length += rlp::header_length(data_total, Some(data_initial_chunk));
-    length += data_total;
+    length += rlp::header_length(data_length, Some(data_initial_chunk));
+    length += data_length;
 
     Ok(length)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::strutil::hex_decode;
-
-    #[test]
-    fn test_eip7702_known_address_constants() {
-        assert_eq!(
-            &ADDR_EIP7702_UNISWAP[..],
-            hex_decode("000000009B1D0aF20D8C6d0A44e162d11F9b8f00")
-                .unwrap()
-                .as_slice()
-        );
-        assert_eq!(
-            &ADDR_EIP7702_ALCHEMY[..],
-            hex_decode("69007702764179f14F51cdce752f4f775d74E139")
-                .unwrap()
-                .as_slice()
-        );
-        assert_eq!(
-            &ADDR_EIP7702_AMBIRE[..],
-            hex_decode("5A7FC11397E9a8AD41BF10bf13F22B0a63f96f6d")
-                .unwrap()
-                .as_slice()
-        );
-        assert_eq!(
-            &ADDR_EIP7702_METAMASK[..],
-            hex_decode("63c0c19a282a1b52b07dd5a65b58948a07dae32b")
-                .unwrap()
-                .as_slice()
-        );
-        assert_eq!(
-            &ADDR_EIP7702_EF_AA[..],
-            hex_decode("4Cd241E8d1510e30b2076397afc7508Ae59C66c9")
-                .unwrap()
-                .as_slice()
-        );
-        assert_eq!(
-            &ADDR_EIP7702_LUGANODES[..],
-            hex_decode("17c11FDdADac2b341F2455aFe988fec4c3ba26e3")
-                .unwrap()
-                .as_slice()
-        );
-    }
 }

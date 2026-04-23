@@ -45,6 +45,7 @@ _SERVICE_CRYPTO_SIGN_TYPED_HASH = const(2)
 _SERVICE_CRYPTO_GET_ADDRESS_MAC = const(3)
 _SERVICE_CRYPTO_VERIFY_NONCE_CACHE = const(4)
 _SERVICE_CRYPTO_CHECK_ADDRESS_MAC = const(5)
+_SERVICE_CRYPTO_VERIFY_DERIVATION_PATH = const(6)
 
 
 def fn_id(service: int, message_id: int) -> int:
@@ -187,6 +188,19 @@ async def run(request: ExtAppMessage) -> ExtAppResponse:
                     result = await _check_address_mac(
                         address_n, mac, address_str, network
                     )
+                elif message_id == _SERVICE_CRYPTO_VERIFY_DERIVATION_PATH:
+                    assert len(obj) == 4
+                    address_n: list[int] = obj[0]
+                    encoded_network: bytes | None = obj[1]
+                    encoded_token: bytes | None = obj[2]
+                    chain_id: int | None = obj[3]
+                    try:
+                        await _verify_derivation_path(
+                            address_n, encoded_network, encoded_token, chain_id
+                        )
+                        result = True
+                    except:  # noqa: E722
+                        result = False
                 else:
                     die(DataError("Unknown crypto operation"))
 
@@ -424,3 +438,35 @@ async def _verify_nonce_cache(nonce: bytes) -> bool:
         context.cache_delete(APP_COMMON_NONCE)
 
     return result
+
+
+# TODO: implement
+async def _verify_derivation_path(
+    address_n: list[int],
+    encoded_network: bytes | None,
+    encoded_token: bytes | None,
+    chain_id: int | None,
+) -> None:
+
+    from trezor import TR
+    from trezor.crypto.curve import secp256k1
+    from trezor.ui.layouts.progress import progress
+
+    from apps.ethereum.keychain import (
+        PATTERNS_ADDRESS,
+        _schemas_from_network,
+        _slip44_from_address_n,
+    )
+    from apps.common import paths
+
+    if chain_id is not None:
+        defs = Definitions.from_encoded(
+            encoded_network, encoded_token, chain_id=chain_id
+        )
+    else:
+        slip44 = _slip44_from_address_n(address_n)
+        defs = Definitions.from_encoded(encoded_network, encoded_token, slip44=slip44)
+    schemas = _schemas_from_network(PATTERNS_ADDRESS, defs.network)
+    keychain = await get_keychain("secp256k1", schemas, [[b"SLIP-0024"]])
+
+    await paths.validate_path(keychain, address_n)

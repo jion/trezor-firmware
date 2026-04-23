@@ -43,4 +43,6 @@ rustc-env = { OUT_DIR = "target/debug/build/ethereum/out" }
 
 [features]
 default = []
-test = []
+test = ["debug"]
+debug = ["dev_keys"]
+dev_keys = []

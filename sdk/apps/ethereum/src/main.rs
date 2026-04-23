@@ -1,18 +1,13 @@
 #![cfg_attr(not(test), no_std)]
 #![cfg_attr(not(test), no_main)]
-// #![reexport_test_harness_main = "test_main"]
 
 #[cfg(not(test))]
 extern crate alloc;
-
-// #[cfg(test)]
-// extern crate std;
 
 use prost::Message;
 use trezor_app_sdk::{
     CORE_SERVICE, Error, IpcMessage, Result, error,
     service::{self, CoreIpcService, NoUtilHandler},
-    trace,
     unwrap,
     util::Timeout,
 };
@@ -28,7 +23,6 @@ mod ed25519;
 mod get_address;
 mod get_public_key;
 mod helpers;
-mod keychain;
 mod paths;
 mod payment_request;
 mod rlp;
@@ -73,10 +67,7 @@ macro_rules! wire_handler {
                     message.send(service::CORE_SERVICE_REMOTE, CoreIpcService::WireEnd.into())?;
                 }
                 Err(e) => {
-                    let message = IpcMessage::new(
-                        e.code(),
-                        e.message().as_bytes(),
-                    );
+                    let message = IpcMessage::new(e.code(), e.message().as_bytes());
                     message.send(
                         service::CORE_SERVICE_REMOTE,
                         CoreIpcService::WireError.into(),

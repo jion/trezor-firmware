@@ -2,7 +2,6 @@ use crate::{
     common::{COIN, confirm_signverify},
     definitions::Definitions,
     helpers::address_from_bytes,
-    keychain::{Keychain, PATTERNS_ADDRESS, schemas_from_network},
     paths::Bip32Path,
     proto::ethereum::{MessageSignature, SignMessage},
     uformat,
@@ -17,18 +16,11 @@ use trezor_app_sdk::{Result, crypto};
 pub fn sign_message(msg: SignMessage) -> Result<MessageSignature> {
     let dp = Bip32Path::from_slice(&msg.address_n);
 
+    let encoded_network = msg.encoded_network.as_deref();
     let slip44 = dp.slip44();
-    let definitions = Definitions::from_encoded(
-        msg.encoded_network.as_ref().map(|d| d.as_ref()),
-        None,
-        None,
-        slip44,
-    )?;
+    let definitions = Definitions::from_encoded(encoded_network, None, None, slip44)?;
 
-    let schemas = schemas_from_network(&PATTERNS_ADDRESS, definitions.slip44())?;
-    let keychain = Keychain::new(schemas);
-
-    dp.validate(&keychain)?;
+    crypto::verify_derivation_path(dp.as_slice(), encoded_network, None, None)?;
 
     let encoded_network = msg.encoded_network.as_ref().map(|buf| buf.as_ref());
     let pubkey_hash = crypto::get_eth_pubkey_hash(dp.as_ref(), encoded_network, None)?;

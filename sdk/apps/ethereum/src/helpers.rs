@@ -18,7 +18,7 @@ use std::{
     vec,
     vec::Vec,
 };
-use trezor_app_sdk::{Error, Result, crypto::keccak_256, info};
+use trezor_app_sdk::{Error, Result, crypto::keccak_256};
 
 const RSKIP60_NETWORKS: [u64; 2] = [30, 31];
 

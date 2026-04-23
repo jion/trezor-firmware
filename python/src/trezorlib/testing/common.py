@@ -83,7 +83,6 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent.parent.parent
 
 
-
 def common_fixtures_dir() -> Path:
     """Return the common fixtures directory.
 
@@ -94,12 +93,7 @@ def common_fixtures_dir() -> Path:
 
     env_dir = os.environ.get("TREZOR_COMMON_FIXTURES_DIR")
     if env_dir:
-        print(f"Using common fixtures directory from environment variable: {env_dir}")
         return Path(env_dir)
-
-
-    print("root is", ROOT)  # Just to make sure the path is correct when running tests
-
 
     # Legacy: common fixtures living in the firmware repo
     legacy = ROOT / "common" / "tests" / "fixtures"
@@ -118,7 +112,6 @@ MOCK_GET_ENTROPY = mock.Mock(return_value=EXTERNAL_ENTROPY)
 def parametrize_using_common_fixtures(*paths: str) -> "MarkDecorator":
     fixtures = []
 
-    print(common_fixtures_dir())  # Just to make sure the path is correct when running tests
     for path in paths:
         fixtures.append(json.loads((common_fixtures_dir() / path).read_text()))
 

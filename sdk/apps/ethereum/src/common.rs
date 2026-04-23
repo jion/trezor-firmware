@@ -25,7 +25,7 @@ use std::{
     vec::Vec,
 };
 use trezor_app_sdk::{
-    Error, Result, info,
+    Error, Result,
     ui::{self, Property, StrExt},
     unwrap,
 };
@@ -242,10 +242,6 @@ pub(crate) fn confirm_signverify(
                 } else {
                     continue;
                 }
-            }
-            _ => {
-                // todo: implement: Other results (e.g. Info) are not expected here
-                return Err(Error::Cancelled);
             }
         }
     }
@@ -1231,7 +1227,6 @@ fn trade_flow(
 }
 
 pub fn send_request_chunk(data_left: u32) -> Result<TxAck> {
-    let req_size = core::cmp::min(data_left, 1024);
     let mut req = TxRequest::default();
     req.data_length = Some(core::cmp::min(data_left, 1024) as u32);
     let resp: TxAck = wire_request(&req, MessageType::TxRequest)?;
@@ -1423,7 +1418,7 @@ pub fn confirm_tx_data<'a>(
             &dp,
             data_initial_chunk,
             value,
-            &definitions.network(),
+            definitions.network(),
             address_bytes,
             maximum_fee,
             fee_items,
@@ -1520,7 +1515,7 @@ pub fn confirm_tx_data<'a>(
             maximum_fee,
             fee_items,
             chain_id,
-            &definitions.network(),
+            definitions.network(),
             &token.unwrap(),
             &token_address.unwrap(),
             chunkify.unwrap_or(false),
@@ -1751,6 +1746,46 @@ mod tests {
         assert_eq!(
             &ADDR_LIFI_DIAMOND[..],
             hex_decode("1231DEB6f5749EF6cE6943a275A1D3E7486F4EaE")
+                .unwrap()
+                .as_slice()
+        );
+    }
+
+    #[test]
+    fn test_eip7702_known_address_constants() {
+        assert_eq!(
+            &ADDR_EIP7702_UNISWAP[..],
+            hex_decode("000000009B1D0aF20D8C6d0A44e162d11F9b8f00")
+                .unwrap()
+                .as_slice()
+        );
+        assert_eq!(
+            &ADDR_EIP7702_ALCHEMY[..],
+            hex_decode("69007702764179f14F51cdce752f4f775d74E139")
+                .unwrap()
+                .as_slice()
+        );
+        assert_eq!(
+            &ADDR_EIP7702_AMBIRE[..],
+            hex_decode("5A7FC11397E9a8AD41BF10bf13F22B0a63f96f6d")
+                .unwrap()
+                .as_slice()
+        );
+        assert_eq!(
+            &ADDR_EIP7702_METAMASK[..],
+            hex_decode("63c0c19a282a1b52b07dd5a65b58948a07dae32b")
+                .unwrap()
+                .as_slice()
+        );
+        assert_eq!(
+            &ADDR_EIP7702_EF_AA[..],
+            hex_decode("4Cd241E8d1510e30b2076397afc7508Ae59C66c9")
+                .unwrap()
+                .as_slice()
+        );
+        assert_eq!(
+            &ADDR_EIP7702_LUGANODES[..],
+            hex_decode("17c11FDdADac2b341F2455aFe988fec4c3ba26e3")
                 .unwrap()
                 .as_slice()
         );

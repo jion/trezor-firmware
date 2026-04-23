@@ -2,7 +2,6 @@ use crate::{
     common::{check_common_fields, confirm_tx_data, send_request_chunk},
     definitions::Definitions,
     helpers::{bytes_from_address, format_ethereum_amount, get_fee_items_eip1559},
-    keychain::{Keychain, PATTERNS_ADDRESS, schemas_from_network},
     paths::{Bip32Path, unharden},
     payment_request::PaymentRequestVerifier,
     proto::{
@@ -17,7 +16,7 @@ use primitive_types::U256;
 #[cfg(test)]
 use std::{vec, vec::Vec};
 use trezor_app_sdk::{
-    Error, Result, crypto, info,
+    Error, Result, crypto,
     ui::{self, Property},
 };
 
@@ -41,19 +40,18 @@ pub fn sign_tx_eip1559(mut msg: SignTxEip1559) -> Result<TxRequest> {
 
     let dp = Bip32Path::from_slice(&msg.address_n);
 
-    let definitions = Definitions::from_encoded(
-        msg.definitions
-            .as_ref()
-            .and_then(|d| d.encoded_network.as_ref().map(|v| v.as_slice())),
-        msg.definitions
-            .as_ref()
-            .and_then(|d| d.encoded_token.as_ref().map(|v| v.as_slice())),
-        Some(msg.chain_id),
-        None,
-    )?;
+    let encoded_network = msg
+        .definitions
+        .as_ref()
+        .and_then(|d| d.encoded_network.as_deref());
 
-    let schemas = schemas_from_network(&PATTERNS_ADDRESS, definitions.slip44())?;
-    let keychain = Keychain::new(schemas);
+    let encoded_token = msg
+        .definitions
+        .as_ref()
+        .and_then(|d| d.encoded_token.as_deref());
+
+    let definitions =
+        Definitions::from_encoded(encoded_network, encoded_token, Some(msg.chain_id), None)?;
 
     // check
     if msg.max_gas_fee.len() + msg.gas_limit.len() > 30 {
@@ -66,7 +64,12 @@ pub fn sign_tx_eip1559(mut msg: SignTxEip1559) -> Result<TxRequest> {
     check_common_fields(msg.data_length, data_initial_chunk, to, msg.chain_id)?;
 
     // have a user confirm signing
-    dp.validate(&keychain)?;
+    crypto::verify_derivation_path(
+        dp.as_slice(),
+        encoded_network,
+        encoded_token,
+        Some(msg.chain_id),
+    )?;
 
     let address_bytes = bytes_from_address(to)?;
 

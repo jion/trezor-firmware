@@ -1,6 +1,4 @@
-use crate::{
-    common::COIN, keychain::PATTERNS_ADDRESS, proto::common::button_request::ButtonRequestType,
-};
+use crate::common::COIN;
 
 #[cfg(not(test))]
 use alloc::{
@@ -13,7 +11,30 @@ use std::{
     string::{String, ToString},
     vec::Vec,
 };
-use trezor_app_sdk::{Error, Result, ui};
+
+// https://github.com/bitcoin/bips/blob/master/bip-0044.mediawiki
+// The BIP44 pattern, overloaded to be used for ETH accounts, as described above
+const PATTERN_BIP44_ETH: &str = "m/44'/coin_type'/0'/0/account";
+
+// BIP-44 for basic (legacy) Bitcoin accounts, and widely used for other currencies:
+// https://github.com/bitcoin/bips/blob/master/bip-0044.mediawiki
+const PATTERN_BIP44: &str = "m/44'/coin_type'/account'/change/address_index";
+// SEP-0005 for non-UTXO-based currencies, defined by Stellar:
+// https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0005.md
+const PATTERN_SEP5: &str = "m/44'/coin_type'/account'";
+// SEP-0005 Ledger Live legacy path
+// https://github.com/trezor/trezor-firmware/issues/1749
+const PATTERN_SEP5_LEDGER_LIVE_LEGACY: &str = "m/44'/coin_type'/0'/account";
+
+const PATTERN_CASA: &str = "m/45'/coin_type/account/change/address_index";
+
+pub const PATTERNS_ADDRESS: [&str; 5] = [
+    PATTERN_BIP44_ETH,
+    PATTERN_BIP44,
+    PATTERN_SEP5,
+    PATTERN_SEP5_LEDGER_LIVE_LEGACY,
+    PATTERN_CASA,
+];
 
 const HARDENED: u32 = 0x8000_0000;
 
@@ -26,10 +47,6 @@ impl Bip32Path {
         Self {
             path: path.to_vec(),
         }
-    }
-
-    pub fn length(&self) -> usize {
-        self.path.len()
     }
 
     pub fn as_slice(&self) -> &[u32] {
@@ -54,31 +71,12 @@ impl Bip32Path {
         s
     }
 
-    pub fn is_hardened(&self) -> bool {
-        self.path.iter().all(|segment| segment & HARDENED != 0)
-    }
-
     pub fn get_account_name(&self, coin: &str, pattern: &[&str], slip44_id: u32) -> Option<String> {
         let account_num = self.get_account_num(pattern, slip44_id)?;
         let mut s = String::from(coin);
         s.push_str(" #");
         s.push_str(&account_num.to_string());
         Some(s)
-    }
-
-    pub fn validate(&self, keychain: &dyn KeychainValidator) -> Result<()> {
-        keychain.verify_path(self)?;
-        if !keychain.is_in_keychain(self) {
-            ui::show_danger(
-                "Important",
-                "Wrong derivation path for selected account.",
-                Some("path_warning"),
-                ButtonRequestType::ButtonRequestUnknownDerivationPath.into(),
-                Some("Cancel and exit"),
-                Some("Receive"),
-            )?;
-        }
-        Ok(())
     }
 
     fn get_account_num(&self, patterns: &[&str], slip44_id: u32) -> Option<u32> {
@@ -142,200 +140,4 @@ impl AsRef<[u32]> for Bip32Path {
 
 pub fn unharden(item: u32) -> u32 {
     item ^ (item & HARDENED)
-}
-
-pub trait KeychainValidator {
-    fn is_in_keychain(&self, path: &Bip32Path) -> bool;
-    fn verify_path(&self, path: &Bip32Path) -> Result<()>;
-}
-
-pub trait PathSchemaTrait {
-    fn matches(&self, path: &Bip32Path) -> bool;
-}
-
-pub struct AlwaysMatchingSchema;
-impl PathSchemaTrait for AlwaysMatchingSchema {
-    fn matches(&self, _path: &Bip32Path) -> bool {
-        true
-    }
-}
-
-#[derive(Clone, Copy, Debug)]
-pub struct Interval {
-    pub min: u32,
-    pub max: u32,
-}
-
-impl Interval {
-    pub fn contains(&self, value: u32) -> bool {
-        value >= self.min && value <= self.max
-    }
-}
-
-pub enum PathComponent {
-    Set(Vec<u32>),
-    Interval(Interval),
-    Single(u32),
-}
-
-impl PathComponent {
-    pub fn contains(&self, value: u32) -> bool {
-        match self {
-            PathComponent::Set(values) => values.contains(&value),
-            PathComponent::Interval(interval) => interval.contains(value),
-            PathComponent::Single(v) => *v == value,
-        }
-    }
-}
-
-pub struct PathSchema {
-    schemas: Vec<PathComponent>,
-    trailing_components: Option<Interval>,
-}
-
-impl PathSchema {
-    /// Create a new PathSchema from a list of containers and trailing components.
-    ///
-    /// Mainly for internal use in `PathSchema.parse`, which is the method you should
-    /// be using.
-    ///
-    /// Can be used to create a schema manually without parsing a path string:
-    pub fn new(schema: Vec<PathComponent>, trailing_components: Option<Interval>) -> Self {
-        Self {
-            schemas: schema,
-            trailing_components,
-        }
-    }
-
-    pub fn parse(pattern: &str, slip44: &[u32]) -> Result<Self> {
-        // TODO: implement
-        if !pattern.starts_with("m/") {
-            return Err(Error::DataError("Path must start with 'm/'"));
-        }
-
-        let components: Vec<&str> = pattern[2..].split('/').collect();
-        let mut schema: Vec<PathComponent> = Vec::new();
-        let mut trailing_components: Option<Interval> = None;
-
-        for (idx, mut component) in components.iter().copied().enumerate() {
-            // wildcard ranges must be last
-            if let Some(range) = Self::wildcard_range(component) {
-                if idx != components.len() - 1 {
-                    return Err(Error::DataError("Wildcard range must be last"));
-                }
-                trailing_components = Some(range);
-                break;
-            }
-
-            // figure out if the component is hardened
-            let hardened = component.ends_with('\'');
-            if hardened {
-                component = &component[..component.len() - 1];
-            }
-
-            // strip brackets
-            if component.starts_with('[') && component.ends_with(']') && component.len() >= 2 {
-                component = &component[1..component.len() - 1];
-            }
-
-            // optionally replace a keyword
-            let component = Self::replace_keyword(component);
-
-            let parsed = if component.contains('-') {
-                let mut it = component.splitn(2, '-');
-                let a = Self::parse_component(
-                    it.next().ok_or(Error::DataError("Invalid range start"))?,
-                    hardened,
-                )?;
-                let b = Self::parse_component(
-                    it.next().ok_or(Error::DataError("Invalid range end"))?,
-                    hardened,
-                )?;
-                PathComponent::Interval(Interval { min: a, max: b })
-            } else if component.contains(',') {
-                let mut values = Vec::new();
-                for part in component.split(',') {
-                    values.push(Self::parse_component(part, hardened)?);
-                }
-                PathComponent::Set(values)
-            } else if component == "coin_type" {
-                let mut values = Vec::new();
-                for id in slip44 {
-                    values.push(if hardened { id | HARDENED } else { *id });
-                }
-                PathComponent::Set(values)
-            } else {
-                PathComponent::Single(Self::parse_component(component, hardened)?)
-            };
-
-            schema.push(parsed);
-        }
-
-        Ok(Self::new(schema, trailing_components))
-    }
-
-    fn parse_component(s: &str, hardened: bool) -> Result<u32> {
-        let v: u32 = s
-            .parse()
-            .map_err(|_| Error::DataError("Invalid component"))?;
-        Ok(if hardened { v | HARDENED } else { v })
-    }
-
-    fn replace_keyword(s: &str) -> &str {
-        match s {
-            "account" => "0-100",
-            "change" => "0,1",
-            "address_index" => "0-1000000",
-            _ => s,
-        }
-    }
-
-    fn wildcard_range(s: &str) -> Option<Interval> {
-        match s {
-            "*" => Some(Interval {
-                min: 0,
-                max: 0x7FFF_FFFF,
-            }),
-            "*'" => Some(Interval {
-                min: HARDENED,
-                max: HARDENED | 0x7FFF_FFFF,
-            }),
-            _ => None,
-        }
-    }
-}
-
-impl PathSchemaTrait for PathSchema {
-    fn matches(&self, path: &Bip32Path) -> bool {
-        // The path must not be shorter than schema. It may be longer.
-        if path.path.len() < self.schemas.len() {
-            return false;
-        }
-
-        let mut path_iter = path.path.iter();
-
-        // iterate over length of schema, consuming path components
-        for expected in &self.schemas {
-            let value = match path_iter.next() {
-                Some(v) => v,
-                None => return false,
-            };
-            if !expected.contains(*value) {
-                return false;
-            }
-        }
-
-        // iterate over remaining path components
-        for value in path_iter {
-            if !self
-                .trailing_components
-                .as_ref()
-                .map_or(false, |tc| tc.contains(*value))
-            {
-                return false;
-            }
-        }
-
-        true
-    }
 }

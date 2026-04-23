@@ -10,7 +10,7 @@ use alloc::string::String;
 use prost::Message;
 #[cfg(test)]
 use std::string::String;
-use trezor_app_sdk::{Error, crypto::Sha256, info};
+use trezor_app_sdk::{Error, crypto::Sha256};
 
 const THRESHOLD: usize = 2;
 const PUBLIC_KEYS: [&[u8;32]; 3] = [
@@ -19,6 +19,7 @@ const PUBLIC_KEYS: [&[u8;32]; 3] = [
     b"\xb8\xd2\xb2\x1d\xe2\x71\x24\xf0\x51\x1f\x90\x3a\xe7\xe6\x0e\x07\x96\x18\x10\xa0\xb8\xf2\x8e\xa7\x55\xfa\x50\x36\x7a\x8a\x2b\x8b",
 ];
 
+#[cfg(feature = "dev_keys")]
 const DEV_PUBLIC_KEYS: [&[u8;32]; 3] = [
         b"\x68\x46\x0e\xbe\xf3\xb1\x38\x16\x4e\xc7\xfd\x86\x10\xe9\x58\x00\xdf\x75\x98\xf7\x0f\x2f\x2e\xa7\xdb\x51\x72\xac\x74\xeb\xc1\x44",
         b"\x8d\x4a\xbe\x07\x4f\xef\x92\x29\xd3\xb4\x41\xdf\xea\x4f\x98\xf8\x05\xb1\xa2\xb3\xa0\x6a\xe6\x45\x81\x0e\xfe\xce\x77\xfd\x50\x44",
@@ -93,10 +94,6 @@ impl Definitions {
 
     pub fn network(&self) -> &NetworkInfo {
         &self.network
-    }
-
-    pub fn slip44(&self) -> u32 {
-        self.network.slip44
     }
 
     pub fn get_token(&self, address: &[u8]) -> TokenInfo {
@@ -243,8 +240,14 @@ fn decode_definition<A: DefinitionMessage>(encoded: &[u8]) -> Result<A, Error> {
     }
 
     // verify signature
-    // TODO: use real signature verification instead of dummy implementation
-    let result = ed25519::verify(signature, &hash, THRESHOLD, &DEV_PUBLIC_KEYS, sigmask)?;
+    #[allow(unused_mut)]
+    let mut result = ed25519::verify(signature, &hash, THRESHOLD, &PUBLIC_KEYS, sigmask)?;
+
+    #[cfg(feature = "dev_keys")]
+    if !result {
+        // if the signature is not valid with production keys, try dev keys (for testing purposes)
+        result = ed25519::verify(signature, &hash, THRESHOLD, &DEV_PUBLIC_KEYS, sigmask)?;
+    }
 
     if !result {
         return Err(Error::DataError("Invalid definition signature"));

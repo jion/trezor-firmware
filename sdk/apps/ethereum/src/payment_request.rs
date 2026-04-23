@@ -1,10 +1,10 @@
 use crate::{helpers::write_compact_size, proto::common::PaymentRequest};
 #[cfg(not(test))]
-use alloc::{string::ToString, vec::Vec};
+use alloc::vec::Vec;
 use primitive_types::U256;
 #[cfg(test)]
 use std::vec::Vec;
-use trezor_app_sdk::{Error, Result, crypto, info};
+use trezor_app_sdk::{Error, Result, crypto};
 
 const SLIP44_ID_UNDEFINED: u32 = 0xFFFF_FFFF;
 
@@ -45,30 +45,35 @@ pub fn sanitize_payment_request(payment_request: &PaymentRequest) -> Result<()> 
     Ok(())
 }
 
-// pub fn is_coin_swap(payment_request: &PaymentRequest) -> bool {
-//     let has_coin_purchase = payment_request
-//         .memos
-//         .iter()
-//         .any(|memo| memo.coin_purchase_memo.is_some());
-//     let has_refund = payment_request
-//         .memos
-//         .iter()
-//         .any(|memo| memo.refund_memo.is_some());
+#[cfg(not(feature = "dev_keys"))]
+pub fn is_coin_swap(payment_request: &PaymentRequest) -> bool {
+    let has_coin_purchase = payment_request
+        .memos
+        .iter()
+        .any(|memo| memo.coin_purchase_memo.is_some());
+    let has_refund = payment_request
+        .memos
+        .iter()
+        .any(|memo| memo.refund_memo.is_some());
 
-//     has_coin_purchase && has_refund
-// }
+    has_coin_purchase && has_refund
+}
 
 // TODO: differentiate debug and release config
-pub fn verify_payment_request_is_supported(payment_request: &PaymentRequest) -> Result<()> {
-    // if payment_request.memos.is_empty() {
-    //     // TODO: proper error type: DataError("Payment request must contain at least one memo.")
-    //     return Err(Error::DataError);
-    // }
+pub fn verify_payment_request_is_supported(_payment_request: &PaymentRequest) -> Result<()> {
+    #[cfg(not(feature = "dev_keys"))]
+    if _payment_request.memos.is_empty() {
+        return Err(Error::DataError(
+            "Payment request must contain at least one memo.",
+        ));
+    }
 
-    // if !is_coin_swap(payment_request) {
-    //     // TODO: proper error type: DataError("Only coin swap payment requests are supported.")
-    //     return Err(Error::DataError);
-    // }
+    #[cfg(not(feature = "dev_keys"))]
+    if !is_coin_swap(_payment_request) {
+        return Err(Error::DataError(
+            "Only coin swap payment requests are supported.",
+        ));
+    }
 
     Ok(())
 }
@@ -82,12 +87,14 @@ const PUBLIC_KEY: [u8; 33] = [
 // nist256p1 public key of m/0h for "all all ... all" seed.
 // Corresponding private key: b"\x05\x62\x35\xb0\x47\x6f\x05\x7f\x27\x65\x21\x97\x24\xf7\xf1\x80\x7d\x58\x80\x2b\x55\x0e\xd5\xbf\x6f\x73\x05\x0a\xf5\x45\x63\x00"
 // keeping it here for reference in case tests need to be updated!
+#[cfg(feature = "dev_keys")]
 const DEBUG_PUBLIC_KEY: [u8; 33] = [
     0x03, 0xd9, 0xd9, 0x3f, 0x89, 0xc6, 0x96, 0x3b, 0x94, 0xbb, 0xd7, 0xa5, 0x11, 0x88, 0x28, 0xe4,
     0x4c, 0x1c, 0x39, 0x59, 0x15, 0xac, 0xe8, 0x48, 0x88, 0x71, 0x7f, 0x56, 0x8c, 0xb0, 0x19, 0x74,
     0xc3,
 ];
 
+#[cfg_attr(feature = "test", derive(Debug))]
 pub struct PaymentRequestVerifier {
     amount: U256,
     expected_amount: Option<U256>,
@@ -174,7 +181,6 @@ impl PaymentRequestVerifier {
                     &refund_memo.address,
                     None,
                 )? {
-                    // TODO: proper error type
                     return Err(Error::DataError("Invalid MAC in refund memo"));
                 }
 
@@ -236,8 +242,17 @@ impl PaymentRequestVerifier {
         let hash_outputs = self.h_outputs.digest();
         self.h_pr.update(&hash_outputs);
 
-        // TODO: differentiate debug and release config
-        if !crypto::nist256p1_verify(&DEBUG_PUBLIC_KEY, &self.signature, &self.h_pr.digest()) {
+        #[allow(unused_mut)]
+        let mut result =
+            crypto::nist256p1_verify(&PUBLIC_KEY, &self.signature, &self.h_pr.digest());
+
+        #[cfg(feature = "dev_keys")]
+        if !result {
+            result =
+                crypto::nist256p1_verify(&DEBUG_PUBLIC_KEY, &self.signature, &self.h_pr.digest());
+        }
+
+        if !result {
             return Err(Error::DataError("Invalid signature in payment request"));
         }
 

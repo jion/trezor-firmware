@@ -40,7 +40,7 @@
 //! }
 //! ```
 
-#![no_std]
+#![cfg_attr(not(test), no_std)]
 #![allow(internal_features)]
 #![feature(core_intrinsics)]
 #![feature(lang_items)]
@@ -74,6 +74,7 @@ pub struct Align<T>(
 // Re-export UI archived types
 pub use ui::{ArchivedTrezorUiEnum, ArchivedTrezorUiResult};
 
+#[cfg_attr(feature = "test", derive(Debug))]
 pub enum Error {
     ApiError(ApiError),
     ServiceError,

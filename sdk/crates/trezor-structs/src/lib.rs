@@ -385,6 +385,12 @@ pub enum TrezorCryptoEnum<'a> {
     GetXpub {
         address_n: Slice<'a, u32>,
     },
+    VerifyDerivationPath {
+        address_n: Slice<'a, u32>,
+        encoded_network: Option<Slice<'a, u8>>,
+        encoded_token: Option<Slice<'a, u8>>,
+        chain_id: Option<u64>,
+    },
     GetEthPubkeyHash {
         address_n: Slice<'a, u32>,
         encoded_network: Option<Slice<'a, u8>>,
@@ -422,6 +428,7 @@ impl<'a> TrezorCryptoEnum<'a> {
             Self::GetAddressMac { .. } => 3,
             Self::VerifyNonceCache { .. } => 4,
             Self::CheckAddressMac { .. } => 5,
+            Self::VerifyDerivationPath { .. } => 6,
         }
     }
 }
@@ -429,7 +436,7 @@ impl<'a> TrezorCryptoEnum<'a> {
 /// Outgoing Crypto result message for IPC
 #[derive(Archive, Serialize, Deserialize)]
 pub enum TrezorCryptoResult {
-    Xpub(String<150>), // (xpub bytes, xpub length)
+    Xpub(String<150>),
     Signature([u8; 65]),
     EthPubkeyHash([u8; 20]),
     AddressMac([u8; 32]),

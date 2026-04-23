@@ -9,6 +9,7 @@ pub static API: spin::Once<&'static ffi::trezor_api_v1_t> = spin::Once::new();
 
 /// API errors
 #[derive(ufmt::derive::uDebug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "test", derive(Debug))]
 pub enum ApiError {
     /// API not initialized
     NotInitialized,
