@@ -93,3 +93,26 @@ impl Iterator for TokenIterator {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_token_by_chain_address() {
+        let token = token_by_chain_address(
+            1,
+            b"\x7f\xc6\x65\x00\xc8\x4a\x76\xad\x7e\x9c\x93\x43\x7b\xfc\x5a\xc3\x3e\x2d\xda\xe9",
+        ).unwrap();
+        assert_eq!(token.symbol, "AAVE");
+
+        // invalid adress, invalid chain
+        let token = token_by_chain_address(999, b"\x00\xff");
+        assert!(token.is_none());
+
+        let unknown = unknown_token();
+
+        assert_eq!(unknown.symbol, "Wei UNKN");
+        assert_eq!(unknown.decimals, 0);
+    }
+}

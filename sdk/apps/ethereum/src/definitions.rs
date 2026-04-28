@@ -10,7 +10,7 @@ use alloc::string::String;
 use prost::Message;
 #[cfg(test)]
 use std::string::String;
-use trezor_app_sdk::{Error, crypto::Sha256};
+use trezor_app_sdk::{Error, crypto};
 
 const THRESHOLD: usize = 2;
 const PUBLIC_KEYS: [&[u8;32]; 3] = [
@@ -184,7 +184,7 @@ fn decode_definition<A: DefinitionMessage>(encoded: &[u8]) -> Result<A, Error> {
     // at the end compute Merkle tree root hash using
     // provided leaf data (payload with prefix) and proof
 
-    let mut hasher = Sha256::new(Some(b"\x00"));
+    let mut hasher = crypto::Sha256::new(Some(b"\x00"));
     hasher.update(&encoded[..offset]);
     let mut hash = hasher.digest();
 
@@ -206,7 +206,7 @@ fn decode_definition<A: DefinitionMessage>(encoded: &[u8]) -> Result<A, Error> {
             (proof_entry, hash.as_slice())
         };
 
-        let mut hasher = Sha256::new(Some(b"\x01"));
+        let mut hasher = crypto::Sha256::new(Some(b"\x01"));
         hasher.update(&hash_a);
         hasher.update(&hash_b);
         hash = hasher.digest();
@@ -306,4 +306,54 @@ fn _networks_iterator() -> &'static [(u64, u32, &'static str, &'static str)] {
         (560048, 60, "tHOD", "Hoodi"),
         (11155111, 60, "tSEP", "Sepolia"),
     ]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::definitions::{by_chain_id, unknown_network};
+    use crate::proto::definitions::{NetworkInfo, TokenInfo};
+    use crate::tokens::unknown_token;
+
+    const TETHER_ADDRESS: &[u8] =
+        b"\xda\xc1\x7f\x95\x8d\x2e\xe5\x23\xa2\x20\x62\x06\x99\x45\x97\xc1\x3d\x83\x1e\xc7";
+
+    fn _make_eth_network(
+        chain_id: Option<u64>,
+        slip44: Option<u32>,
+        symbol: Option<&str>,
+        name: Option<&str>,
+    ) -> NetworkInfo {
+        NetworkInfo {
+            chain_id: chain_id.unwrap_or(0),
+            slip44: slip44.unwrap_or(0),
+            symbol: symbol.unwrap_or("FAKE").into(),
+            name: name.unwrap_or("Fake network").into(),
+        }
+    }
+
+    fn _make_eth_token(
+        symbol: Option<&str>,
+        decimals: Option<u32>,
+        address: Option<&[u8]>,
+        chain_id: Option<u64>,
+        name: Option<&str>,
+    ) -> TokenInfo {
+        TokenInfo {
+            symbol: symbol.unwrap_or("FAKE").into(),
+            decimals: decimals.unwrap_or(18),
+            address: address.unwrap_or(b"").to_vec(),
+            chain_id: chain_id.unwrap_or(0),
+            name: name.unwrap_or("Fake token").into(),
+        }
+    }
+
+    #[test]
+    fn test_empty() {
+        // no slip44 nor chain_id -- should short-circuit and always be unknown
+        let defs = Definitions::from_encoded(None, None, None, None).unwrap();
+        assert_eq!(defs.network, unknown_network());
+        assert!(defs.token.is_none());
+        assert_eq!(defs.get_token(TETHER_ADDRESS), unknown_token());
+    }
 }

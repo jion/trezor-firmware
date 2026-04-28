@@ -18,7 +18,10 @@ use std::{
     vec,
     vec::Vec,
 };
-use trezor_app_sdk::{Error, Result, crypto::keccak_256};
+#[cfg(not(test))]
+use trezor_app_sdk::{Error, Result, crypto};
+#[cfg(test)]
+use trezor_app_sdk::{Error, Result, crypto};
 
 const RSKIP60_NETWORKS: [u64; 2] = [30, 31];
 
@@ -38,7 +41,7 @@ pub fn address_from_bytes(address_bytes: &[u8], network: Option<&NetworkInfo>) -
     // Calculate sha3-256 keccak hash
     let hash_input = uformat!("{}{}", prefix.as_str(), address_hex.as_str());
 
-    let digest = keccak_256(hash_input.as_bytes());
+    let digest = crypto::keccak_256(hash_input.as_bytes());
 
     let mut result = String::from("0x");
 
@@ -341,4 +344,228 @@ pub fn is_swap(trades: &[Trade]) -> Result<bool> {
     }
 
     Ok(has_sell_amount)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::definitions::{by_chain_id, unknown_network};
+    use crate::proto::definitions::{NetworkInfo, TokenInfo};
+    use crate::strutil::hex_decode;
+    use crate::tokens::unknown_token;
+    use crate::test_init;
+
+    fn setup() {
+        test_init::init_sdk();
+    }
+
+    fn _make_eth_network(
+        chain_id: Option<u64>,
+        slip44: Option<u32>,
+        symbol: Option<&str>,
+        name: Option<&str>,
+    ) -> NetworkInfo {
+        NetworkInfo {
+            chain_id: chain_id.unwrap_or(0),
+            slip44: slip44.unwrap_or(0),
+            symbol: symbol.unwrap_or("FAKE").into(),
+            name: name.unwrap_or("Fake network").into(),
+        }
+    }
+
+    fn _make_eth_token(
+        symbol: Option<&str>,
+        decimals: Option<u32>,
+        address: Option<&[u8]>,
+        chain_id: Option<u64>,
+        name: Option<&str>,
+    ) -> TokenInfo {
+        TokenInfo {
+            symbol: symbol.unwrap_or("FAKE").into(),
+            decimals: decimals.unwrap_or(18),
+            address: address.unwrap_or(b"").to_vec(),
+            chain_id: chain_id.unwrap_or(0),
+            name: name.unwrap_or("Fake token").into(),
+        }
+    }
+
+    #[test]
+    fn test_denominations() {
+        let network = by_chain_id(1);
+
+        let text = format_ethereum_amount(1.into(), None, &network, false);
+        assert_eq!(text, "1 Wei ETH");
+        let text = format_ethereum_amount(1000.into(), None, &network, false);
+        assert_eq!(text, "1,000 Wei ETH");
+        let text = format_ethereum_amount(1000000.into(), None, &network, false);
+        assert_eq!(text, "1,000,000 Wei ETH");
+        let text = format_ethereum_amount(10000000.into(), None, &network, false);
+        assert_eq!(text, "10,000,000 Wei ETH");
+        let text = format_ethereum_amount(100000000.into(), None, &network, false);
+        assert_eq!(text, "100,000,000 Wei ETH");
+        let text = format_ethereum_amount(1000000000.into(), None, &network, false);
+        assert_eq!(text, "0.000000001 ETH");
+        let text = format_ethereum_amount(10000000000u128.into(), None, &network, false);
+        assert_eq!(text, "0.00000001 ETH");
+        let text = format_ethereum_amount(100000000000u128.into(), None, &network, false);
+        assert_eq!(text, "0.0000001 ETH");
+        let text = format_ethereum_amount(1000000000000u128.into(), None, &network, false);
+        assert_eq!(text, "0.000001 ETH");
+        let text = format_ethereum_amount(10000000000000u128.into(), None, &network, false);
+        assert_eq!(text, "0.00001 ETH");
+        let text = format_ethereum_amount(100000000000000u128.into(), None, &network, false);
+        assert_eq!(text, "0.0001 ETH");
+        let text = format_ethereum_amount(1000000000000000u128.into(), None, &network, false);
+        assert_eq!(text, "0.001 ETH");
+        let text = format_ethereum_amount(10000000000000000u128.into(), None, &network, false);
+        assert_eq!(text, "0.01 ETH");
+        let text = format_ethereum_amount(100000000000000000u128.into(), None, &network, false);
+        assert_eq!(text, "0.1 ETH");
+        let text = format_ethereum_amount(1000000000000000000u128.into(), None, &network, false);
+        assert_eq!(text, "1 ETH");
+        let text = format_ethereum_amount(10000000000000000000u128.into(), None, &network, false);
+        assert_eq!(text, "10 ETH");
+        let text = format_ethereum_amount(100000000000000000000u128.into(), None, &network, false);
+        assert_eq!(text, "100 ETH");
+        let text = format_ethereum_amount(1000000000000000000000u128.into(), None, &network, false);
+        assert_eq!(text, "1,000 ETH");
+    }
+
+    #[test]
+    fn test_force_units() {
+        let network = by_chain_id(1);
+        let wei_amount = U256::from(100_000_000);
+        let text = format_ethereum_amount(wei_amount, None, &network, false);
+        assert_eq!(text, "100,000,000 Wei ETH");
+        let text = format_ethereum_amount(wei_amount, None, &network, true);
+        assert_eq!(text, "0.1 Gwei");
+    }
+
+    #[test]
+    fn test_precision() {
+        let network = by_chain_id(1);
+        let text = format_ethereum_amount(1000000000000000001u128.into(), None, &network, false);
+        assert_eq!(text, "1.000000000000000001 ETH");
+        let text = format_ethereum_amount(10000000000000000001u128.into(), None, &network, false);
+        assert_eq!(text, "10.000000000000000001 ETH");
+    }
+
+    #[test]
+    fn test_symbols() {
+        let fake_network = _make_eth_network(None, None, Some("FAKE"), None);
+        let text = format_ethereum_amount(1.into(), None, &fake_network, false);
+        assert_eq!(text, "1 Wei FAKE");
+        let text =
+            format_ethereum_amount(1000000000000000000u128.into(), None, &fake_network, false);
+        assert_eq!(text, "1 FAKE");
+        let text =
+            format_ethereum_amount(1000000000000000001u128.into(), None, &fake_network, false);
+        assert_eq!(text, "1.000000000000000001 FAKE");
+    }
+
+    #[test]
+    fn test_unknown_chain() {
+        let unknown = unknown_network();
+        // unknown chain
+        let text = format_ethereum_amount(1.into(), None, &unknown, false);
+        assert_eq!(text, "1 Wei UNKN");
+        let text = format_ethereum_amount(10000000000000000001u128.into(), None, &unknown, false);
+        assert_eq!(text, "10.000000000000000001 UNKN");
+    }
+
+    #[test]
+    fn test_tokens() {
+        // tokens with low decimal values
+        // USDC has 6 decimals
+        let usdc_token = _make_eth_token(Some("USDC"), Some(6), None, None, None);
+        let network = by_chain_id(1);
+
+        // when decimals < 10, should never display 'Wei' format
+        let text = format_ethereum_amount(1.into(), Some(&usdc_token), &network, false);
+        assert_eq!(text, "0.000001 USDC");
+        let text = format_ethereum_amount(0.into(), Some(&usdc_token), &network, false);
+        assert_eq!(text, "0 USDC");
+
+        // ICO has 10 decimals
+        let ico_token = _make_eth_token(Some("ICO"), Some(10), None, None, None);
+        let text = format_ethereum_amount(1.into(), Some(&ico_token), &network, false);
+        assert_eq!(text, "1 Wei ICO");
+        let text = format_ethereum_amount(9.into(), Some(&ico_token), &network, false);
+        assert_eq!(text, "9 Wei ICO");
+        let text = format_ethereum_amount(10.into(), Some(&ico_token), &network, false);
+        assert_eq!(text, "0.000000001 ICO");
+        let text = format_ethereum_amount(11.into(), Some(&ico_token), &network, false);
+        assert_eq!(text, "0.0000000011 ICO");
+    }
+
+    #[test]
+    fn test_unknown_token() {
+        let unknown_token = unknown_token();
+        let unknown_network = unknown_network();
+        let text = format_ethereum_amount(1.into(), Some(&unknown_token), &unknown_network, false);
+        assert_eq!(text, "1 Wei UNKN");
+        let text = format_ethereum_amount(0.into(), Some(&unknown_token), &unknown_network, false);
+        assert_eq!(text, "0 Wei UNKN");
+        // unknown token has 0 decimals so is always wei
+        let text = format_ethereum_amount(
+            1000000000000000000u128.into(),
+            Some(&unknown_token),
+            &unknown_network,
+            false,
+        );
+        assert_eq!(text, "1,000,000,000,000,000,000 Wei UNKN");
+    }
+
+    #[test]
+    fn test_address_from_bytes_eip55() {
+
+        setup();
+        // https://github.com/ethereum/EIPs/blob/master/EIPS/eip-55.md
+        let eip55 = [
+            "0x52908400098527886E0F7030069857D2E4169EE7",
+            "0x8617E340B3D01FA5F11F306F4090FD50E238070D",
+            "0xde709f2102306220921060314715629080e2fb77",
+            "0x27b1fdb04752bbc536007a920d24acb045561c26",
+            "0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed",
+            "0xfB6916095ca1df60bB79Ce92cE3Ea74c37c5d359",
+            "0xdbF03B407c01E7cD3CBea99509d93f8DDDC8C6FB",
+            "0xD1220A0cf47c7B9Be7A2E6BA89F429762e7b9aDb",
+        ];
+        for s in eip55.iter() {
+            let b = hex_decode(&s[2..]).unwrap();
+            let h = address_from_bytes(&b, None);
+            assert_eq!(&h, s);
+        }
+    }
+
+    #[test]
+    fn test_address_from_bytes_rskip60() {
+        // https://github.com/rsksmart/RSKIPs/blob/master/IPs/RSKIP60.md
+        let rskip60_chain_30 = [
+            "0x5aaEB6053f3e94c9b9a09f33669435E7ef1bEAeD",
+            "0xFb6916095cA1Df60bb79ce92cE3EA74c37c5d359",
+            "0xDBF03B407c01E7CD3cBea99509D93F8Dddc8C6FB",
+            "0xD1220A0Cf47c7B9BE7a2e6ba89F429762E7B9adB",
+        ];
+        let rskip60_chain_31 = [
+            "0x5aAeb6053F3e94c9b9A09F33669435E7EF1BEaEd",
+            "0xFb6916095CA1dF60bb79CE92ce3Ea74C37c5D359",
+            "0xdbF03B407C01E7cd3cbEa99509D93f8dDDc8C6fB",
+            "0xd1220a0CF47c7B9Be7A2E6Ba89f429762E7b9adB",
+        ];
+
+        let n = _make_eth_network(Some(30), None, None, None);
+        for s in rskip60_chain_30.into_iter() {
+            let b = hex_decode(&s[2..]).unwrap();
+            let h = address_from_bytes(&b, Some(&n));
+            assert_eq!(&h, s);
+        }
+
+        let n = _make_eth_network(Some(31), None, None, None);
+        for s in rskip60_chain_31.into_iter() {
+            let b = hex_decode(&s[2..]).unwrap();
+            let h = address_from_bytes(&b, Some(&n));
+            assert_eq!(&h, s);
+        }
+    }
 }

@@ -60,6 +60,9 @@ pub mod service;
 pub mod ui;
 pub mod util;
 
+#[cfg(feature = "test")]
+pub mod mock;
+
 #[macro_use]
 pub mod macros;
 
@@ -128,6 +131,7 @@ impl From<service::Error<'_>> for Error {
 }
 
 // The application provides an unmangled Rust function `app` that returns Result<()>
+#[cfg(not(feature = "test"))]
 unsafe extern "Rust" {
     unsafe fn app() -> Result<()>;
 }
@@ -139,10 +143,11 @@ pub use ipc::IpcMessage;
 
 static_service!(CORE_SERVICE, CoreApp, service::CoreIpcService, 8192);
 
+#[cfg(not(feature = "test"))]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn applet_main(
     api_get: low_level_api::ffi::trezor_api_getter_t,
-) -> cty::c_int {
+) -> core::ffi::c_int {
     trace!("Initializing API");
     // SAFETY: trusting the caller of applet_main to provide us with a valid getter
     unsafe { low_level_api::init(api_get) };

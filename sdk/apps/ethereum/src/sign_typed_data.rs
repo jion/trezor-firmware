@@ -33,8 +33,7 @@ use std::{
     vec::Vec,
 };
 use trezor_app_sdk::{
-    Error, Result,
-    crypto::{self, keccak_256},
+    Error, Result, crypto,
     ui::{self, StrExt},
     unwrap,
 };
@@ -158,7 +157,7 @@ fn generate_typed_data_hash(
     data.extend_from_slice(&domain_separator);
 
     data.extend_from_slice(&message_hash);
-    Ok(keccak_256(&data))
+    Ok(crypto::keccak_256(&data))
 }
 
 /// Encapsulates the type information for the message being hashed and signed.

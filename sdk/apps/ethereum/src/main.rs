@@ -1,5 +1,6 @@
 #![cfg_attr(not(test), no_std)]
 #![cfg_attr(not(test), no_main)]
+// #![reexport_test_harness_main = "test_main"]
 
 #[cfg(not(test))]
 extern crate alloc;
@@ -11,6 +12,9 @@ use trezor_app_sdk::{
     unwrap,
     util::Timeout,
 };
+
+#[cfg(test)]
+use trezor_app_sdk::mock::{dummy_trezor_api_getter_t, sdk_init};
 // Include generated code
 pub(crate) mod proto;
 
@@ -141,7 +145,6 @@ wire_handler!(
 );
 
 // Application entry point - receives raw bytes, returns raw bytes
-#[cfg(not(test))]
 #[unsafe(no_mangle)]
 pub fn app() -> Result<()> {
     loop {
@@ -182,5 +185,19 @@ pub fn handle_wire_message(message: &IpcMessage) -> Result<()> {
             error!("Non existing message type: {:?}", message.id());
             Err(Error::InvalidFunction)
         }
+    }
+}
+
+#[cfg(test)]
+pub(crate) mod test_init {
+    use super::*;
+    use std::sync::Once;
+
+    static INIT: Once = Once::new();
+
+    pub fn init_sdk() {
+        INIT.call_once(|| unsafe {
+            sdk_init(dummy_trezor_api_getter_t);
+        });
     }
 }

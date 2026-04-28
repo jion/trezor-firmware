@@ -2,10 +2,7 @@
 use alloc::vec::Vec;
 #[cfg(test)]
 use std::vec::Vec;
-use trezor_app_sdk::{
-    Error, Result,
-    crypto::{ed25519_cosi_combine_publickeys, ed25519_sign_open},
-};
+use trezor_app_sdk::{Error, Result, crypto};
 
 fn select_keys(sigmask: u8, keys: &[&[u8; 32]]) -> Result<Vec<[u8; 32]>> {
     let mut selected_keys = Vec::new();
@@ -41,6 +38,6 @@ pub fn verify(
         return Ok(false); // insufficient number of signatures
     }
 
-    let global_pk = ed25519_cosi_combine_publickeys(&selected_keys)?;
-    Ok(ed25519_sign_open(&global_pk, signature, data)?)
+    let global_pk = crypto::ed25519_cosi_combine_publickeys(&selected_keys)?;
+    Ok(crypto::ed25519_sign_open(&global_pk, signature, data)?)
 }
