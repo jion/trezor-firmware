@@ -124,6 +124,15 @@ pub type ed25519_public_key = [core::ffi::c_uchar; 32usize];
 
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
+pub struct SHA3_CTX {
+    pub hash: [u64; 25usize],
+    pub message: [u64; 24usize],
+    pub rest: cty::c_uint,
+    pub block_size: cty::c_uint,
+}
+
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
 pub struct _SHA256_CTX {
     pub state: [u32; 8usize],
     pub bitcount: u64,
@@ -185,8 +194,11 @@ pub struct trezor_crypto_v1_t {
         pk: *const u8,
         RS: *const u8,
     ) -> core::ffi::c_int,
-    pub sha3_256: unsafe extern "C" fn(data: *const u8, len: usize, digest: *mut u8),
-    pub keccak_256: unsafe extern "C" fn(data: *const u8, len: usize, digest: *mut u8),
+    pub sha3_256_Init: unsafe extern "C" fn(ctx: *mut SHA3_CTX),
+    pub sha3_512_Init: unsafe extern "C" fn(ctx: *mut SHA3_CTX),
+    pub sha3_Update: unsafe extern "C" fn(ctx: *mut SHA3_CTX, msg: *const u8, size: usize),
+    pub sha3_Final: unsafe extern "C" fn(ctx: *mut SHA3_CTX, result: *mut u8),
+    pub keccak_Final: unsafe extern "C" fn(ctx: *mut SHA3_CTX, result: *mut u8),
     pub sha256_Init: unsafe extern "C" fn(arg1: *mut SHA256_CTX),
     pub sha256_Update: unsafe extern "C" fn(arg1: *mut SHA256_CTX, arg2: *const u8, arg3: usize),
     pub sha256_Final: unsafe extern "C" fn(arg1: *mut SHA256_CTX, arg2: *mut u8),

@@ -36,7 +36,8 @@ pub fn verify_message(msg: VerifyMessage) -> Result<Success> {
     let (pubkey, len) = crypto::secp256k1_verify_recover(&sig, &digest)
         .ok_or(Error::DataError("Invalid signature"))?;
 
-    let pkh_hash = crypto::keccak_256(&pubkey[1..len]);
+    let mut hasher = crypto::Keccak256::new(Some(&pubkey[1..len]));
+    let pkh_hash = hasher.digest();
     let pkh = &pkh_hash[pkh_hash.len() - 20..]; // Last 20 bytes
 
     let address_bytes = bytes_from_address(&msg.address)?;

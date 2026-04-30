@@ -16,7 +16,7 @@ use primitive_types::U256;
 #[cfg(test)]
 use std::{vec, vec::Vec};
 use trezor_app_sdk::{
-    Error, Result, crypto,
+    Error, Result, crypto::{self, Hasher},
     ui::{self, Property},
 };
 
@@ -138,11 +138,11 @@ pub fn sign_tx_eip1559(mut msg: SignTxEip1559) -> Result<TxRequest> {
     // Calculate total RLP length
     let total_length = get_total_length(&msg, msg.data_length)?;
 
-    let mut rlp_buffer = Vec::new();
+    let mut hasher = crypto::Keccak256::new(None);
 
-    rlp::write(&mut rlp_buffer, &RLPItem::Int(TX_TYPE.into()));
+    rlp::write(&mut hasher, &RLPItem::Int(TX_TYPE.into()));
 
-    rlp::write_header(&mut rlp_buffer, total_length, rlp::LIST_HEADER_BYTE, None);
+    rlp::write_header(&mut hasher, total_length, rlp::LIST_HEADER_BYTE, None);
 
     // Write transaction fields
     let fields: Vec<RLPItem> = vec![
@@ -156,20 +156,20 @@ pub fn sign_tx_eip1559(mut msg: SignTxEip1559) -> Result<TxRequest> {
     ];
 
     for field in &fields {
-        rlp::write(&mut rlp_buffer, field);
+        rlp::write(&mut hasher, field);
     }
 
     // Write data field
     if data_left == 0 {
-        rlp::write(&mut rlp_buffer, &RLPItem::Bytes(&data));
+        rlp::write(&mut hasher, &RLPItem::Bytes(&data));
     } else {
         rlp::write_header(
-            &mut rlp_buffer,
+            &mut hasher,
             msg.data_length,
             rlp::STRING_HEADER_BYTE,
             Some(&data),
         );
-        rlp_buffer.extend_from_slice(&data);
+        hasher.update(&data);
     }
 
     ui::update_progress(None, 500)?;
@@ -180,7 +180,7 @@ pub fn sign_tx_eip1559(mut msg: SignTxEip1559) -> Result<TxRequest> {
         let resp = send_request_chunk(data_left)?;
 
         data_left -= resp.data_chunk.len() as u32;
-        rlp_buffer.extend_from_slice(&resp.data_chunk);
+        hasher.update(&resp.data_chunk);
 
         ui::update_progress(
             None,
@@ -192,7 +192,7 @@ pub fn sign_tx_eip1559(mut msg: SignTxEip1559) -> Result<TxRequest> {
     let payload_length: u32 = msg.access_list.iter().try_fold(0u32, |acc, item| {
         Ok::<u32, Error>(acc + access_list_item_length(item)?)
     })?;
-    rlp::write_header(&mut rlp_buffer, payload_length, rlp::LIST_HEADER_BYTE, None);
+    rlp::write_header(&mut hasher, payload_length, rlp::LIST_HEADER_BYTE, None);
 
     for item in &msg.access_list {
         let address_bytes = bytes_from_address(&item.address)?;
@@ -204,19 +204,16 @@ pub fn sign_tx_eip1559(mut msg: SignTxEip1559) -> Result<TxRequest> {
             .collect();
         let keys_length = rlp::length(&RLPItem::List(storage_key_items.as_slice()));
         rlp::write_header(
-            &mut rlp_buffer,
+            &mut hasher,
             address_length + keys_length,
             rlp::LIST_HEADER_BYTE,
             None,
         );
-        rlp::write(&mut rlp_buffer, &RLPItem::Bytes(address_bytes.as_slice()));
-        rlp::write(
-            &mut rlp_buffer,
-            &RLPItem::List(storage_key_items.as_slice()),
-        );
+        rlp::write(&mut hasher, &RLPItem::Bytes(address_bytes.as_slice()));
+        rlp::write(&mut hasher, &RLPItem::List(storage_key_items.as_slice()));
     }
 
-    let digest = crypto::keccak_256(&rlp_buffer);
+    let digest = hasher.digest();
     let res = sign_digest(&msg, &digest)?;
 
     ui::end_progress()?;

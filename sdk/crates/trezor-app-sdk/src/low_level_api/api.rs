@@ -1,6 +1,10 @@
 use core::ffi::c_void;
 
 use super::ffi::{self, ipc_message_t};
+#[cfg(not(feature = "test"))]
+use super::ffi::{HMAC_SHA256_CTX, SHA3_CTX, SHA256_CTX, SHA512_CTX};
+#[cfg(not(feature = "test"))]
+use crate::crypto::Hasher;
 
 pub const TREZOR_API_SUPPORTED_VERSION: u32 = ffi::TREZOR_API_VERSION_1;
 
@@ -208,22 +212,6 @@ pub fn system_exit_fatal(message: &str, file: &str, line: i32) -> ! {
     core::intrinsics::abort();
 }
 
-pub fn sha3_256(data: &[u8]) -> [u8; 32] {
-    let mut digest = [0u8; 32];
-    unsafe {
-        (get_crypto_or_die().sha3_256)(data.as_ptr(), data.len(), digest.as_mut_ptr());
-    }
-    digest
-}
-
-pub fn keccak_256(data: &[u8]) -> [u8; 32] {
-    let mut digest = [0u8; 32];
-    unsafe {
-        (get_crypto_or_die().keccak_256)(data.as_ptr(), data.len(), digest.as_mut_ptr());
-    }
-    digest
-}
-
 pub fn ed25519_sign_open(
     public_key: &[u8; 32],
     signature: &[u8; 64],
@@ -263,5 +251,258 @@ pub fn ed25519_cosi_combine_publickeys(
     } else {
         // TODO: proper error type
         Err(ApiError::Failed)
+    }
+}
+
+#[cfg(not(feature = "test"))]
+pub struct Sha256 {
+    ctx: SHA256_CTX,
+}
+
+#[cfg(not(feature = "test"))]
+impl Sha256 {
+    pub fn new(data: Option<&[u8]>) -> Self {
+        let ctx = SHA256_CTX {
+            state: [0u32; 8],
+            bitcount: 0,
+            buffer: [0u32; 16],
+        };
+        let mut hasher = Self { ctx };
+        unsafe { (get_crypto_or_die().sha256_Init)(&mut hasher.ctx) };
+        if let Some(data) = data {
+            Self::update(&mut hasher, data);
+        }
+        hasher
+    }
+
+    pub fn digest(&mut self) -> [u8; 32] {
+        let mut digest = [0u8; 32];
+        Self::finalize(self, &mut digest);
+        digest
+    }
+}
+
+#[cfg(not(feature = "test"))]
+impl Hasher for Sha256 {
+    fn update(&mut self, data: &[u8]) {
+        unsafe { (get_crypto_or_die().sha256_Update)(&mut self.ctx, data.as_ptr(), data.len()) };
+    }
+
+    fn finalize(&mut self, output: &mut [u8]) {
+        unsafe { (get_crypto_or_die().sha256_Final)(&mut self.ctx, output.as_mut_ptr()) };
+    }
+}
+
+#[cfg(not(feature = "test"))]
+impl Drop for Sha256 {
+    fn drop(&mut self) {
+        unsafe {
+            core::ptr::write_volatile(&mut self.ctx, core::mem::zeroed());
+        }
+    }
+}
+
+#[cfg(not(feature = "test"))]
+pub struct Keccak256 {
+    ctx: SHA3_CTX,
+}
+
+#[cfg(not(feature = "test"))]
+impl Keccak256 {
+    pub fn new(data: Option<&[u8]>) -> Self {
+        let ctx = SHA3_CTX {
+            hash: [0u64; 25usize],
+            message: [0u64; 24usize],
+            rest: 0,
+            block_size: 0,
+        };
+        let mut hasher = Self { ctx };
+        unsafe { (get_crypto_or_die().sha3_256_Init)(&mut hasher.ctx) };
+        if let Some(data) = data {
+            Self::update(&mut hasher, data);
+        }
+        hasher
+    }
+
+    pub fn digest(&mut self) -> [u8; 32] {
+        let mut digest = [0u8; 32];
+        Self::finalize(self, &mut digest);
+        digest
+    }
+}
+
+#[cfg(not(feature = "test"))]
+impl Hasher for Keccak256 {
+    fn update(&mut self, data: &[u8]) {
+        unsafe { (get_crypto_or_die().sha3_Update)(&mut self.ctx, data.as_ptr(), data.len()) };
+    }
+
+    fn finalize(&mut self, output: &mut [u8]) {
+        unsafe { (get_crypto_or_die().keccak_Final)(&mut self.ctx, output.as_mut_ptr()) };
+    }
+}
+
+#[cfg(not(feature = "test"))]
+impl Drop for Keccak256 {
+    fn drop(&mut self) {
+        unsafe {
+            core::ptr::write_volatile(&mut self.ctx, core::mem::zeroed());
+        }
+    }
+}
+
+#[cfg(not(feature = "test"))]
+pub struct Sha3_256 {
+    ctx: SHA3_CTX,
+}
+
+#[cfg(not(feature = "test"))]
+impl Sha3_256 {
+    pub fn new(data: Option<&[u8]>) -> Self {
+        let ctx = SHA3_CTX {
+            hash: [0u64; 25usize],
+            message: [0u64; 24usize],
+            rest: 0,
+            block_size: 0,
+        };
+        let mut hasher = Self { ctx };
+        unsafe { (get_crypto_or_die().sha3_256_Init)(&mut hasher.ctx) };
+        if let Some(data) = data {
+            Self::update(&mut hasher, data);
+        }
+        hasher
+    }
+
+    pub fn digest(&mut self) -> [u8; 32] {
+        let mut digest = [0u8; 32];
+        Self::finalize(self, &mut digest);
+        digest
+    }
+}
+
+#[cfg(not(feature = "test"))]
+impl Hasher for Sha3_256 {
+    fn update(&mut self, data: &[u8]) {
+        unsafe { (get_crypto_or_die().sha3_Update)(&mut self.ctx, data.as_ptr(), data.len()) };
+    }
+
+    fn finalize(&mut self, output: &mut [u8]) {
+        unsafe { (get_crypto_or_die().sha3_Final)(&mut self.ctx, output.as_mut_ptr()) };
+    }
+}
+
+#[cfg(not(feature = "test"))]
+impl Drop for Sha3_256 {
+    fn drop(&mut self) {
+        unsafe {
+            core::ptr::write_volatile(&mut self.ctx, core::mem::zeroed());
+        }
+    }
+}
+
+#[cfg(not(feature = "test"))]
+pub struct Sha512 {
+    ctx: SHA512_CTX,
+}
+
+#[cfg(not(feature = "test"))]
+impl Sha512 {
+    pub fn new(data: Option<&[u8]>) -> Self {
+        let ctx = SHA512_CTX {
+            state: [0u64; 8],
+            bitcount: [0u64; 2],
+            buffer: [0u64; 16],
+        };
+        let mut hasher = Self { ctx };
+        unsafe { (get_crypto_or_die().sha512_Init)(&mut hasher.ctx) };
+        if let Some(data) = data {
+            Self::update(&mut hasher, data);
+        }
+        hasher
+    }
+
+    pub fn digest(&mut self) -> [u8; 64] {
+        let mut digest = [0u8; 64];
+        Self::finalize(self, &mut digest);
+        digest
+    }
+}
+
+#[cfg(not(feature = "test"))]
+impl Hasher for Sha512 {
+    fn update(&mut self, data: &[u8]) {
+        unsafe { (get_crypto_or_die().sha512_Update)(&mut self.ctx, data.as_ptr(), data.len()) };
+    }
+
+    fn finalize(&mut self, output: &mut [u8]) {
+        unsafe { (get_crypto_or_die().sha512_Final)(&mut self.ctx, output.as_mut_ptr()) };
+    }
+}
+
+#[cfg(not(feature = "test"))]
+impl Drop for Sha512 {
+    fn drop(&mut self) {
+        unsafe {
+            core::ptr::write_volatile(&mut self.ctx, core::mem::zeroed());
+        }
+    }
+}
+
+#[cfg(not(feature = "test"))]
+pub struct HmacSha256 {
+    ctx: HMAC_SHA256_CTX,
+}
+
+#[cfg(not(feature = "test"))]
+impl HmacSha256 {
+    pub fn new(key: &[u8], data: Option<&[u8]>) -> Self {
+        let ctx = HMAC_SHA256_CTX {
+            o_key_pad: [0u8; 64],
+            ctx: SHA256_CTX {
+                state: [0u32; 8],
+                bitcount: 0,
+                buffer: [0u32; 16],
+            },
+        };
+        let mut hasher = Self { ctx };
+        unsafe {
+            (get_crypto_or_die().hmac_sha256_Init)(&mut hasher.ctx, key.as_ptr(), key.len() as u32)
+        };
+        if let Some(data) = data {
+            Self::update(&mut hasher, data);
+        }
+        hasher
+    }
+
+    pub fn digest(&mut self) -> [u8; 32] {
+        let mut digest = [0u8; 32];
+        Self::finalize(self, &mut digest);
+        digest
+    }
+}
+
+#[cfg(not(feature = "test"))]
+impl Hasher for HmacSha256 {
+    fn update(&mut self, data: &[u8]) {
+        unsafe {
+            (get_crypto_or_die().hmac_sha256_Update)(
+                &mut self.ctx,
+                data.as_ptr(),
+                data.len() as u32,
+            )
+        };
+    }
+
+    fn finalize(&mut self, output: &mut [u8]) {
+        unsafe { (get_crypto_or_die().hmac_sha256_Final)(&mut self.ctx, output.as_mut_ptr()) };
+    }
+}
+
+#[cfg(not(feature = "test"))]
+impl Drop for HmacSha256 {
+    fn drop(&mut self) {
+        unsafe {
+            core::ptr::write_volatile(&mut self.ctx, core::mem::zeroed());
+        }
     }
 }

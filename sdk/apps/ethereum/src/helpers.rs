@@ -18,9 +18,6 @@ use std::{
     vec,
     vec::Vec,
 };
-#[cfg(not(test))]
-use trezor_app_sdk::{Error, Result, crypto};
-#[cfg(test)]
 use trezor_app_sdk::{Error, Result, crypto};
 
 const RSKIP60_NETWORKS: [u64; 2] = [30, 31];
@@ -41,7 +38,8 @@ pub fn address_from_bytes(address_bytes: &[u8], network: Option<&NetworkInfo>) -
     // Calculate sha3-256 keccak hash
     let hash_input = uformat!("{}{}", prefix.as_str(), address_hex.as_str());
 
-    let digest = crypto::keccak_256(hash_input.as_bytes());
+    let mut hasher = crypto::Keccak256::new(Some(hash_input.as_bytes()));
+    let digest = hasher.digest();
 
     let mut result = String::from("0x");
 
@@ -352,8 +350,8 @@ mod tests {
     use crate::definitions::{by_chain_id, unknown_network};
     use crate::proto::definitions::{NetworkInfo, TokenInfo};
     use crate::strutil::hex_decode;
-    use crate::tokens::unknown_token;
     use crate::test_init;
+    use crate::tokens::unknown_token;
 
     fn setup() {
         test_init::init_sdk();
@@ -518,7 +516,6 @@ mod tests {
 
     #[test]
     fn test_address_from_bytes_eip55() {
-
         setup();
         // https://github.com/ethereum/EIPs/blob/master/EIPS/eip-55.md
         let eip55 = [

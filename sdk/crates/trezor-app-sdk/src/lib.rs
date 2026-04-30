@@ -60,7 +60,7 @@ pub mod service;
 pub mod ui;
 pub mod util;
 
-#[cfg(feature = "test")]
+#[cfg(any(test, feature = "test"))]
 pub mod mock;
 
 #[macro_use]
@@ -148,13 +148,11 @@ static_service!(CORE_SERVICE, CoreApp, service::CoreIpcService, 8192);
 pub unsafe extern "C" fn applet_main(
     api_get: low_level_api::ffi::trezor_api_getter_t,
 ) -> core::ffi::c_int {
-    trace!("Initializing API");
     // SAFETY: trusting the caller of applet_main to provide us with a valid getter
     unsafe { low_level_api::init(api_get) };
 
     CORE_SERVICE.start();
     core_services::init(&CORE_SERVICE);
-    trace!("IPC registered");
 
     // Call the user's app function
     let result = unsafe { app() };

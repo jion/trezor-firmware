@@ -6,11 +6,10 @@ use crate::{
     proto::ethereum::{MessageSignature, SignMessage},
     uformat,
 };
-#[cfg(not(test))]
-use alloc::vec::Vec;
-#[cfg(test)]
-use std::vec::Vec;
-use trezor_app_sdk::{Result, crypto};
+use trezor_app_sdk::{
+    Result,
+    crypto::{self, Hasher},
+};
 
 /// Ethereum uses Bitcoin xpub format
 pub fn sign_message(msg: SignMessage) -> Result<MessageSignature> {
@@ -50,16 +49,15 @@ pub fn message_digest(message: &[u8]) -> [u8; 32] {
     const SIGNED_MESSAGE_HEADER: &[u8] = b"\x19Ethereum Signed Message:\n";
 
     // Build the complete message to hash
-    let mut data = Vec::new();
-    data.extend_from_slice(SIGNED_MESSAGE_HEADER);
+    let mut hasher = crypto::Keccak256::new(Some(SIGNED_MESSAGE_HEADER));
 
     // Add the message length as string
     let len_str = uformat!("{}", message.len());
-    data.extend_from_slice(len_str.as_bytes());
+    hasher.update(len_str.as_bytes());
 
     // Add the actual message
-    data.extend_from_slice(message);
+    hasher.update(message);
 
     // Compute keccak256 hash
-    crypto::keccak_256(&data)
+    hasher.digest()
 }

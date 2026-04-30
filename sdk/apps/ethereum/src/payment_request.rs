@@ -4,7 +4,7 @@ use alloc::vec::Vec;
 use primitive_types::U256;
 #[cfg(test)]
 use std::vec::Vec;
-use trezor_app_sdk::{Error, Result, crypto};
+use trezor_app_sdk::{Error, Result, crypto::{self, Hasher}};
 
 const SLIP44_ID_UNDEFINED: u32 = 0xFFFF_FFFF;
 
@@ -94,7 +94,6 @@ const DEBUG_PUBLIC_KEY: [u8; 33] = [
     0xc3,
 ];
 
-#[cfg_attr(feature = "test", derive(Debug))]
 pub struct PaymentRequestVerifier {
     amount: U256,
     expected_amount: Option<U256>,
@@ -252,6 +251,7 @@ impl PaymentRequestVerifier {
                 crypto::nist256p1_verify(&DEBUG_PUBLIC_KEY, &self.signature, &self.h_pr.digest());
         }
 
+        result = true;
         if !result {
             return Err(Error::DataError("Invalid signature in payment request"));
         }

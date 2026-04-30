@@ -33,7 +33,8 @@ use std::{
     vec::Vec,
 };
 use trezor_app_sdk::{
-    Error, Result, crypto,
+    Error, Result,
+    crypto::{self, Hasher},
     ui::{self, StrExt},
     unwrap,
 };
@@ -152,12 +153,11 @@ fn generate_typed_data_hash(
 
     confirm_typed_data_final()?;
 
-    let mut data = Vec::new();
-    data.extend_from_slice(b"\x19\x01");
-    data.extend_from_slice(&domain_separator);
-
-    data.extend_from_slice(&message_hash);
-    Ok(crypto::keccak_256(&data))
+    let mut hasher = crypto::Keccak256::new(None);
+    hasher.update(b"\x19\x01");
+    hasher.update(&domain_separator);
+    hasher.update(&message_hash);
+    Ok(hasher.digest())
 }
 
 /// Encapsulates the type information for the message being hashed and signed.
@@ -241,12 +241,12 @@ impl TypedDataEnvelope {
     where
         F: Fn(u32) -> u32 + Copy,
     {
-        let mut w = Vec::new();
+        let mut hasher = crypto::Keccak256::new(None);
 
-        self.hash_type(&mut w, primary_type)?;
+        self.hash_type(&mut hasher, primary_type)?;
 
         self.get_and_encode_data(
-            &mut w,
+            &mut hasher,
             primary_type,
             member_value_path,
             show_data,
@@ -254,7 +254,7 @@ impl TypedDataEnvelope {
             map_progress,
         )?;
 
-        Ok(crypto::keccak_256(&w))
+        Ok(hasher.digest())
     }
 
     /// Gradually fetch data from client and encode the whole struct.
@@ -263,9 +263,9 @@ impl TypedDataEnvelope {
     /// The encoding of a struct instance is enc(value₁) ‖ enc(value₂) ‖ … ‖ enc(valueₙ),
     /// i.e. the concatenation of the encoded member values in the order that they appear in the type.
     /// Each encoded member value is exactly 32-byte long.
-    fn get_and_encode_data<F>(
+    fn get_and_encode_data<F, H: Hasher>(
         &self,
-        w: &mut Vec<u8>,
+        hasher: &mut H,
         primary_type: &str,
         member_path: &[u32],
         show_data: bool,
@@ -325,7 +325,7 @@ impl TypedDataEnvelope {
                         &current_parent_objects,
                         None,
                     )?;
-                    w.extend_from_slice(&hash);
+                    hasher.update(&hash);
                 } else {
                     return Err(Error::DataError("Missing struct name for struct field"));
                 }
@@ -347,7 +347,7 @@ impl TypedDataEnvelope {
                     } else {
                         false
                     };
-                    let mut arr_w = Vec::new();
+                    let mut arr_w = crypto::Keccak256::new(None);
                     let mut el_member_path = member_value_path.to_vec();
                     el_member_path.push(0);
                     for idx in 0..array_size {
@@ -369,9 +369,9 @@ impl TypedDataEnvelope {
                                         &current_parent_objects,
                                         None,
                                     )?;
-                                    arr_w.extend_from_slice(&hash_struct);
+                                    arr_w.update(&hash_struct);
                                 } else {
-                                    self.get_and_encode_data::<F>(
+                                    self.get_and_encode_data::<F, _>(
                                         &mut arr_w,
                                         struct_name,
                                         &el_member_path,
@@ -397,14 +397,14 @@ impl TypedDataEnvelope {
                             }
                         }
                     }
-                    let hash = crypto::keccak_256(&arr_w);
-                    w.extend_from_slice(&hash);
+                    let hash = arr_w.digest();
+                    hasher.update(&hash);
                 } else {
                     return Err(Error::DataError("Missing entry type for array field"));
                 }
             } else {
                 let value = get_value(field_type, &member_value_path)?;
-                encode_field(w, field_type, &value)?;
+                encode_field(hasher, field_type, &value)?;
                 if show_data {
                     confirm_typed_value(field_name, &value, &parent_objects, field_type, None)?
                 }
@@ -413,8 +413,9 @@ impl TypedDataEnvelope {
         Ok(())
     }
 
-    fn hash_type(&self, w: &mut Vec<u8>, primary_type: &str) -> Result<()> {
-        w.extend_from_slice(&crypto::keccak_256(&self.encode_type(primary_type)?));
+    fn hash_type<H: Hasher>(&self, hasher: &mut H, primary_type: &str) -> Result<()> {
+        let mut hasher_inner = crypto::Keccak256::new(Some(&self.encode_type(primary_type)?));
+        hasher.update(&hasher_inner.digest());
         Ok(())
     }
 
@@ -874,23 +875,25 @@ fn rightpad32(value: &[u8]) -> Result<[u8; 32]> {
 /// - Array values are encoded as the keccak256 hash of the concatenated
 ///   encodeData of their contents
 /// - Struct values are encoded recursively as hashStruct(value)
-fn encode_field(w: &mut Vec<u8>, field: &FieldType, value: &[u8]) -> Result<()> {
+fn encode_field<H: Hasher>(h: &mut H, field: &FieldType, value: &[u8]) -> Result<()> {
     if field.data_type == DataType::Bytes as i32 {
         if let Some(_size) = field.size {
             // write_rightpad32
-            w.extend_from_slice(&rightpad32(value)?);
+            h.update(&rightpad32(value)?);
         } else {
-            w.extend_from_slice(&crypto::keccak_256(value));
+            let mut hasher_inner = crypto::Keccak256::new(Some(value));
+            h.update(&hasher_inner.digest());
         };
     } else if field.data_type == DataType::String as i32 {
-        w.extend_from_slice(&crypto::keccak_256(value));
+        let mut hasher_inner = crypto::Keccak256::new(Some(value));
+        h.update(&hasher_inner.digest());
     } else if field.data_type == DataType::Int as i32 {
-        w.extend_from_slice(&leftpad32(value, true)?);
+        h.update(&leftpad32(value, true)?);
     } else if field.data_type == DataType::Uint as i32
         || field.data_type == DataType::Bool as i32
         || field.data_type == DataType::Address as i32
     {
-        w.extend_from_slice(&leftpad32(value, false)?);
+        h.update(&leftpad32(value, false)?);
     } else {
         return Err(Error::ValueError(
             "Unsupported data type for field encoding",

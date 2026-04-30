@@ -10,7 +10,7 @@ use alloc::string::String;
 use prost::Message;
 #[cfg(test)]
 use std::string::String;
-use trezor_app_sdk::{Error, crypto};
+use trezor_app_sdk::{Error, crypto::{self, Hasher}};
 
 const THRESHOLD: usize = 2;
 const PUBLIC_KEYS: [&[u8;32]; 3] = [

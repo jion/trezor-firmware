@@ -1,6 +1,5 @@
 #![cfg_attr(not(test), no_std)]
 #![cfg_attr(not(test), no_main)]
-// #![reexport_test_harness_main = "test_main"]
 
 #[cfg(not(test))]
 extern crate alloc;

@@ -1,7 +1,7 @@
 import typing as t
 from dataclasses import dataclass
 from hashlib import sha256
-from typing import Optional, Protocol, Union
+from typing import Optional, Protocol
 
 from ecdsa import NIST256p, SigningKey
 

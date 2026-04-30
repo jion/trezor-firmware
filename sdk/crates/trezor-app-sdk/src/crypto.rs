@@ -15,13 +15,16 @@ use crate::core_services::services_or_die;
 use crate::ipc::IpcMessage;
 pub use crate::low_level_api::ffi::{HMAC_SHA256_CTX, SHA256_CTX, SHA512_CTX};
 use crate::low_level_api::get_crypto_or_die;
-pub use crate::low_level_api::{
-    ed25519_cosi_combine_publickeys, ed25519_sign_open, keccak_256, sha3_256,
-};
+pub use crate::low_level_api::{ed25519_cosi_combine_publickeys, ed25519_sign_open};
 use crate::service::{CoreIpcService, NoUtilHandler};
 use crate::util::Timeout;
 use crate::{Error, Result, unwrap};
 pub type ArchivedTrezorCryptoEnum<'a> = Archived<TrezorCryptoEnum<'a>>;
+
+#[cfg(not(feature = "test"))]
+pub use crate::low_level_api::{Keccak256, Sha3_256, Sha256, Sha512};
+#[cfg(feature = "test")]
+pub use crate::mock::{Keccak256, Sha3_256, Sha256, Sha512};
 
 // ============================================================================
 // Helper Functions
@@ -248,7 +251,6 @@ pub fn nist256p1_verify(public_key: &[u8], signature: &[u8], digest: &[u8; 32]) 
 
     let offset = if signature.len() == 65 { 1 } else { 0 };
     let nist256p1 = unsafe { &*get_crypto_or_die().nist256p1 };
-
     unsafe {
         (get_crypto_or_die().ecdsa_verify_digest)(
             nist256p1,
@@ -259,138 +261,8 @@ pub fn nist256p1_verify(public_key: &[u8], signature: &[u8], digest: &[u8; 32]) 
     }
 }
 
-#[cfg_attr(feature = "test", derive(Debug))]
-pub struct Sha256 {
-    ctx: SHA256_CTX,
-}
-
-impl Sha256 {
-    pub fn new(data: Option<&[u8]>) -> Self {
-        let mut ctx = SHA256_CTX {
-            state: [0u32; 8],
-            bitcount: 0,
-            buffer: [0u32; 16],
-        };
-        unsafe { (get_crypto_or_die().sha256_Init)(&mut ctx) };
-        if let Some(data) = data {
-            unsafe { (get_crypto_or_die().sha256_Update)(&mut ctx, data.as_ptr(), data.len()) };
-        }
-        Self { ctx }
-    }
-
-    pub fn update(&mut self, data: &[u8]) {
-        unsafe { (get_crypto_or_die().sha256_Update)(&mut self.ctx, data.as_ptr(), data.len()) };
-    }
-
-    pub fn digest(&mut self) -> [u8; 32] {
-        let mut digest = [0u8; 32];
-        let mut ctx = self.ctx;
-        unsafe { (get_crypto_or_die().sha256_Final)(&mut ctx, digest.as_mut_ptr()) };
-        digest
-    }
-
-    pub fn digest_size() -> usize {
-        32
-    }
-}
-
-impl Drop for Sha256 {
-    fn drop(&mut self) {
-        unsafe {
-            core::ptr::write_volatile(&mut self.ctx, core::mem::zeroed());
-        }
-    }
-}
-
-pub struct Sha512 {
-    ctx: SHA512_CTX,
-}
-
-impl Sha512 {
-    pub fn new(data: Option<&[u8]>) -> Self {
-        let mut ctx = SHA512_CTX {
-            state: [0u64; 8],
-            bitcount: [0u64; 2],
-            buffer: [0u64; 16],
-        };
-        unsafe { (get_crypto_or_die().sha512_Init)(&mut ctx) };
-        if let Some(data) = data {
-            unsafe { (get_crypto_or_die().sha512_Update)(&mut ctx, data.as_ptr(), data.len()) };
-        }
-        Self { ctx }
-    }
-
-    pub fn update(&mut self, data: &[u8]) {
-        unsafe { (get_crypto_or_die().sha512_Update)(&mut self.ctx, data.as_ptr(), data.len()) };
-    }
-
-    pub fn digest(mut self) -> [u8; 64] {
-        let mut digest = [0u8; 64];
-        unsafe { (get_crypto_or_die().sha512_Final)(&mut self.ctx, digest.as_mut_ptr()) };
-        digest
-    }
-
-    pub fn digest_size() -> usize {
-        64
-    }
-}
-
-impl Drop for Sha512 {
-    fn drop(&mut self) {
-        unsafe {
-            core::ptr::write_volatile(&mut self.ctx, core::mem::zeroed());
-        }
-    }
-}
-
-pub struct HmacSha256 {
-    ctx: HMAC_SHA256_CTX,
-}
-
-impl HmacSha256 {
-    pub fn new(key: &[u8], data: Option<&[u8]>) -> Self {
-        let mut ctx = HMAC_SHA256_CTX {
-            o_key_pad: [0u8; 64],
-            ctx: SHA256_CTX {
-                state: [0u32; 8],
-                bitcount: 0,
-                buffer: [0u32; 16],
-            },
-        };
-        unsafe { (get_crypto_or_die().hmac_sha256_Init)(&mut ctx, key.as_ptr(), key.len() as u32) };
-        if let Some(data) = data {
-            unsafe {
-                (get_crypto_or_die().hmac_sha256_Update)(&mut ctx, data.as_ptr(), data.len() as u32)
-            };
-        }
-        Self { ctx }
-    }
-
-    pub fn update(&mut self, data: &[u8]) {
-        unsafe {
-            (get_crypto_or_die().hmac_sha256_Update)(
-                &mut self.ctx,
-                data.as_ptr(),
-                data.len() as u32,
-            )
-        };
-    }
-
-    pub fn digest(mut self) -> [u8; 32] {
-        let mut digest = [0u8; 32];
-        unsafe { (get_crypto_or_die().hmac_sha256_Final)(&mut self.ctx, digest.as_mut_ptr()) };
-        digest
-    }
-
-    pub fn digest_size() -> usize {
-        32
-    }
-}
-
-impl Drop for HmacSha256 {
-    fn drop(&mut self) {
-        unsafe {
-            core::ptr::write_volatile(&mut self.ctx, core::mem::zeroed());
-        }
-    }
+pub trait Hasher {
+    // Required methods
+    fn update(&mut self, input: &[u8]);
+    fn finalize(&mut self, output: &mut [u8]);
 }

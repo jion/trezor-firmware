@@ -29,8 +29,11 @@ ssize_t dbg_console_write(const void* data, size_t data_size) {
 const trezor_crypto_v1_t trezor_crypto_v1 = {
     .ed25519_cosi_combine_publickeys = ed25519_cosi_combine_publickeys,
     .ed25519_sign_open = ed25519_sign_open,
-    .sha3_256 = sha3_256,
-    .keccak_256 = keccak_256,
+    .sha3_256_Init = sha3_256_Init,
+    .sha3_512_Init = sha3_512_Init,
+    .sha3_Update = sha3_Update,
+    .sha3_Final = sha3_Final,
+    .keccak_Final = keccak_Final,
     .sha256_Init = sha256_Init,
     .sha256_Update = sha256_Update,
     .sha256_Final = sha256_Final,

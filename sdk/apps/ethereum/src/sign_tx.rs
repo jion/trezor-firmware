@@ -19,7 +19,8 @@ use primitive_types::U256;
 #[cfg(test)]
 use std::{vec, vec::Vec};
 use trezor_app_sdk::{
-    Error, Result, crypto,
+    Error, Result,
+    crypto::{self, Hasher},
     ui::{self, Property},
 };
 
@@ -173,11 +174,11 @@ pub fn sign_tx(mut msg: SignTx) -> Result<TxRequest> {
         msg.chain_id,
         msg.tx_type,
     )?;
-    let mut rlp_buffer = Vec::new();
-    rlp::write_header(&mut rlp_buffer, total_length, rlp::LIST_HEADER_BYTE, None);
+    let mut hasher = crypto::Keccak256::new(None);
+    rlp::write_header(&mut hasher, total_length, rlp::LIST_HEADER_BYTE, None);
 
     if let Some(tx_type) = msg.tx_type {
-        rlp::write(&mut rlp_buffer, &RLPItem::Int(tx_type.into()));
+        rlp::write(&mut hasher, &RLPItem::Int(tx_type.into()));
     }
 
     // Write transaction fields
@@ -190,20 +191,20 @@ pub fn sign_tx(mut msg: SignTx) -> Result<TxRequest> {
     ];
 
     for field in &fields {
-        rlp::write(&mut rlp_buffer, field);
+        rlp::write(&mut hasher, field);
     }
 
     // Write data field
     if data_left == 0 {
-        rlp::write(&mut rlp_buffer, &RLPItem::Bytes(&data));
+        rlp::write(&mut hasher, &RLPItem::Bytes(&data));
     } else {
         rlp::write_header(
-            &mut rlp_buffer,
+            &mut hasher,
             data_length,
             rlp::STRING_HEADER_BYTE,
             Some(&data),
         );
-        rlp_buffer.extend_from_slice(&data);
+        hasher.update(&data);
     }
 
     ui::update_progress(None, 500)?;
@@ -214,7 +215,7 @@ pub fn sign_tx(mut msg: SignTx) -> Result<TxRequest> {
         let resp = send_request_chunk(data_left)?;
 
         data_left -= resp.data_chunk.len() as u32;
-        rlp_buffer.extend_from_slice(&resp.data_chunk);
+        hasher.update(&resp.data_chunk);
 
         ui::update_progress(
             None,
@@ -223,10 +224,10 @@ pub fn sign_tx(mut msg: SignTx) -> Result<TxRequest> {
     }
 
     // EIP-155 replay protection
-    rlp::write(&mut rlp_buffer, &RLPItem::Int(msg.chain_id.into()));
-    rlp::write(&mut rlp_buffer, &RLPItem::Int(0.into()));
-    rlp::write(&mut rlp_buffer, &RLPItem::Int(0.into()));
-    let digest = crypto::keccak_256(&rlp_buffer);
+    rlp::write(&mut hasher, &RLPItem::Int(msg.chain_id.into()));
+    rlp::write(&mut hasher, &RLPItem::Int(0.into()));
+    rlp::write(&mut hasher, &RLPItem::Int(0.into()));
+    let digest = hasher.digest();
     let res = sign_digest(&msg, &digest)?;
     ui::end_progress()?;
     ui::show_success(

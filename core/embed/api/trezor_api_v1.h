@@ -52,10 +52,11 @@ typedef struct {
   int (*ed25519_sign_open)(const unsigned char* m, size_t mlen,
                            const ed25519_public_key pk,
                            const ed25519_signature RS);
-  void (*sha3_256)(const unsigned char* data, size_t len,
-                   unsigned char* digest);
-  void (*keccak_256)(const unsigned char* data, size_t len,
-                     unsigned char* digest);
+  void (*sha3_256_Init)(SHA3_CTX* ctx);
+  void (*sha3_512_Init)(SHA3_CTX* ctx);
+  void (*sha3_Update)(SHA3_CTX* ctx, const unsigned char* msg, size_t size);
+  void (*sha3_Final)(SHA3_CTX* ctx, unsigned char* result);
+  void (*keccak_Final)(SHA3_CTX* ctx, unsigned char* result);
   void (*sha256_Init)(SHA256_CTX* ctx);
   void (*sha256_Update)(SHA256_CTX* ctx, const unsigned char* data, size_t len);
   void (*sha256_Final)(SHA256_CTX* ctx, unsigned char* digest);
