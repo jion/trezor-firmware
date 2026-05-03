@@ -64,7 +64,7 @@ impl ButtonType {
             if btn_details.duration.is_some() {
                 Self::HoldToConfirm(HoldToConfirm::from_button_details(btn_details))
             } else {
-                Self::Button(Button::from_button_details(pos, btn_details))
+                Self::Button(Button::new(pos, btn_details))
             }
         } else {
             Self::Nothing

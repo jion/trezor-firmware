@@ -46,78 +46,18 @@ pub struct Button {
 }
 
 impl Button {
-    pub fn new(
-        pos: ButtonPos,
-        content: ButtonContent,
-        font: Font,
-        with_outline: bool,
-        with_arms: bool,
-        fixed_width: Option<i16>,
-        offset: Offset,
-    ) -> Self {
+    pub fn new(pos: ButtonPos, btn_details: ButtonDetails) -> Self {
         Self {
             pos,
-            content,
-            font,
-            with_outline,
-            with_arms,
-            fixed_width,
-            offset,
+            content: btn_details.content,
+            font: btn_details.font,
+            with_outline: btn_details.with_outline,
+            with_arms: btn_details.with_arms,
+            fixed_width: btn_details.fixed_width,
+            offset: btn_details.offset,
             bounds: Rect::zero(),
             state: State::Released,
         }
-    }
-
-    pub fn from_button_details(pos: ButtonPos, btn_details: ButtonDetails) -> Self {
-        Self::new(
-            pos,
-            btn_details.content,
-            btn_details.font,
-            btn_details.with_outline,
-            btn_details.with_arms,
-            btn_details.fixed_width,
-            btn_details.offset,
-        )
-    }
-
-    pub fn with_text(
-        pos: ButtonPos,
-        text: TString<'static>,
-        font: Font,
-        with_outline: bool,
-        with_arms: bool,
-        fixed_width: Option<i16>,
-        offset: Offset,
-    ) -> Self {
-        Self::new(
-            pos,
-            ButtonContent::Text(text),
-            font,
-            with_outline,
-            with_arms,
-            fixed_width,
-            offset,
-        )
-    }
-
-    pub fn with_icon(
-        pos: ButtonPos,
-        image: Icon,
-        font: Font,
-        with_outline: bool,
-        with_arms: bool,
-        fixed_width: Option<i16>,
-        offset: Offset,
-    ) -> Self {
-        Self::new(
-            pos,
-            ButtonContent::Icon(image),
-            font,
-            with_outline,
-            with_arms,
-            fixed_width,
-            offset,
-        )
     }
 
     pub fn content(&self) -> &ButtonContent {
