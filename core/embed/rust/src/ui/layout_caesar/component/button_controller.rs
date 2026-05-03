@@ -172,7 +172,7 @@ impl ButtonContainer {
                 Some(ButtonControllerMsg::Triggered(self.pos, long_press))
             }
             Some(ButtonType::HoldToConfirm(_)) => {
-                self.hold_ended(ctx);
+                self.forward_hold(ctx, ButtonEvent::HoldEnded);
                 Some(ButtonControllerMsg::ReleasedWithoutLongPress(self.pos))
             }
             None => None,
@@ -182,11 +182,10 @@ impl ButtonContainer {
     /// Find out whether hold-to-confirm was triggered.
     pub fn htc_got_triggered(&mut self, ctx: &mut EventCtx, event: Event) -> bool {
         if let Some(ButtonType::HoldToConfirm(htc)) = &mut self.button_type {
-            if matches!(htc.event(ctx, event), Some(HoldToConfirmMsg::Confirmed)) {
-                return true;
-            }
+            matches!(htc.event(ctx, event), Some(HoldToConfirmMsg::Confirmed))
+        } else {
+            false
         }
-        false
     }
 
     /// Saving the timestamp of when the button was pressed.
@@ -210,24 +209,11 @@ impl ButtonContainer {
         self.long_pressed_timer.expire(event)
     }
 
-    /// Registering the hold event
-    pub fn hold_started(&mut self, ctx: &mut EventCtx) {
+    /// Forward a hold lifecycle event (started/ended/canceled) to the
+    /// hold-to-confirm component, if any.
+    pub fn forward_hold(&mut self, ctx: &mut EventCtx, event: ButtonEvent) {
         if let Some(ButtonType::HoldToConfirm(htc)) = &mut self.button_type {
-            htc.event(ctx, Event::Button(ButtonEvent::HoldStarted));
-        }
-    }
-
-    /// Ending the hold event by releasing the button held
-    pub fn hold_ended(&mut self, ctx: &mut EventCtx) {
-        if let Some(ButtonType::HoldToConfirm(htc)) = &mut self.button_type {
-            htc.event(ctx, Event::Button(ButtonEvent::HoldEnded));
-        }
-    }
-
-    /// Canceling the hold event
-    pub fn hold_canceled(&mut self, ctx: &mut EventCtx) {
-        if let Some(ButtonType::HoldToConfirm(htc)) = &mut self.button_type {
-            htc.event(ctx, Event::Button(ButtonEvent::HoldCanceled));
+            htc.event(ctx, Event::Button(event));
         }
     }
 }
@@ -312,9 +298,9 @@ impl ButtonController {
     /// Handle middle button hold-to-confirm start.
     /// We need to cancel possible holds in both other buttons.
     fn middle_hold_started(&mut self, ctx: &mut EventCtx) {
-        self.left_btn.hold_ended(ctx);
-        self.middle_btn.hold_started(ctx);
-        self.right_btn.hold_ended(ctx);
+        self.left_btn.forward_hold(ctx, ButtonEvent::HoldEnded);
+        self.middle_btn.forward_hold(ctx, ButtonEvent::HoldStarted);
+        self.right_btn.forward_hold(ctx, ButtonEvent::HoldEnded);
     }
 
     /// Handling the expiration of HTC elements.
@@ -415,13 +401,13 @@ impl Component for ButtonController {
                                     // ▼ *
                                     PhysicalButton::Left => {
                                         self.got_pressed(ctx, ButtonPos::Left);
-                                        self.left_btn.hold_started(ctx);
+                                        self.left_btn.forward_hold(ctx, ButtonEvent::HoldStarted);
                                         Some(ButtonControllerMsg::Pressed(ButtonPos::Left))
                                     }
                                     // * ▼
                                     PhysicalButton::Right => {
                                         self.got_pressed(ctx, ButtonPos::Right);
-                                        self.right_btn.hold_started(ctx);
+                                        self.right_btn.forward_hold(ctx, ButtonEvent::HoldStarted);
                                         Some(ButtonControllerMsg::Pressed(ButtonPos::Right))
                                     }
                                     _ => None,
@@ -475,10 +461,10 @@ impl Component for ButtonController {
                                 // cancel the hold and do not register the press.
                                 match which_down {
                                     PhysicalButton::Left => {
-                                        self.left_btn.hold_canceled(ctx);
+                                        self.left_btn.forward_hold(ctx, ButtonEvent::HoldCanceled);
                                     }
                                     PhysicalButton::Right => {
-                                        self.right_btn.hold_canceled(ctx);
+                                        self.right_btn.forward_hold(ctx, ButtonEvent::HoldCanceled);
                                     }
                                     _ => {}
                                 }
@@ -492,7 +478,7 @@ impl Component for ButtonController {
                     ButtonState::BothDown => match button_event {
                         // ▲ * | * ▲
                         ButtonEvent::ButtonReleased(b) => {
-                            self.middle_btn.hold_ended(ctx);
+                            self.middle_btn.forward_hold(ctx, ButtonEvent::HoldEnded);
                             // _ ↓ | ↓ _
                             if self.handle_middle_button {
                                 (ButtonState::OneReleased(b), None)
