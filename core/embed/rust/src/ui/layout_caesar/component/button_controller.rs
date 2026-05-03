@@ -62,7 +62,7 @@ impl ButtonType {
     pub fn from_button_details(pos: ButtonPos, btn_details: Option<ButtonDetails>) -> Self {
         if let Some(btn_details) = btn_details {
             if btn_details.duration.is_some() {
-                Self::HoldToConfirm(HoldToConfirm::from_button_details(pos, btn_details))
+                Self::HoldToConfirm(HoldToConfirm::from_button_details(btn_details))
             } else {
                 Self::Button(Button::from_button_details(pos, btn_details))
             }
