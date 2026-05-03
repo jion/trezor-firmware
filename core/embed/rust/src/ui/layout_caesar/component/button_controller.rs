@@ -55,19 +55,14 @@ pub enum ButtonControllerMsg {
 pub enum ButtonType {
     Button(Button),
     HoldToConfirm(HoldToConfirm),
-    Nothing,
 }
 
 impl ButtonType {
-    pub fn from_button_details(pos: ButtonPos, btn_details: Option<ButtonDetails>) -> Self {
-        if let Some(btn_details) = btn_details {
-            if btn_details.duration.is_some() {
-                Self::HoldToConfirm(HoldToConfirm::from_button_details(btn_details))
-            } else {
-                Self::Button(Button::new(pos, btn_details))
-            }
+    pub fn from_button_details(pos: ButtonPos, btn_details: ButtonDetails) -> Self {
+        if btn_details.duration.is_some() {
+            Self::HoldToConfirm(HoldToConfirm::from_button_details(btn_details))
         } else {
-            Self::Nothing
+            Self::Button(Button::new(pos, btn_details))
         }
     }
 
@@ -79,7 +74,6 @@ impl ButtonType {
             Self::HoldToConfirm(htc) => {
                 htc.place(button_area);
             }
-            Self::Nothing => {}
         }
     }
 
@@ -91,7 +85,6 @@ impl ButtonType {
             Self::HoldToConfirm(htc) => {
                 htc.render(target);
             }
-            Self::Nothing => {}
         }
     }
 }
@@ -103,7 +96,7 @@ impl ButtonType {
 /// `button_type` specified what from those two is used, if anything.
 pub struct ButtonContainer {
     pos: ButtonPos,
-    button_type: ButtonType,
+    button_type: Option<ButtonType>,
     /// Holds the timestamp of when the button was pressed.
     pressed_since: Option<Instant>,
     /// How long the button should be pressed to send `long_press=true` in
@@ -124,7 +117,7 @@ impl ButtonContainer {
         let send_long_press = btn_details.as_ref().is_some_and(|btn| btn.send_long_press);
         Self {
             pos,
-            button_type: ButtonType::from_button_details(pos, btn_details),
+            button_type: btn_details.map(|d| ButtonType::from_button_details(pos, d)),
             pressed_since: None,
             long_press_ms: DEFAULT_LONG_PRESS_MS,
             long_pressed_timer: Timer::new(),
@@ -137,22 +130,28 @@ impl ButtonContainer {
     /// Passing `None` as `btn_details` will mark the button as inactive.
     pub fn set(&mut self, btn_details: Option<ButtonDetails>, button_area: Rect) {
         self.send_long_press = btn_details.as_ref().is_some_and(|btn| btn.send_long_press);
-        self.button_type = ButtonType::from_button_details(self.pos, btn_details);
-        self.button_type.place(button_area);
+        self.button_type = btn_details.map(|d| ButtonType::from_button_details(self.pos, d));
+        if let Some(button_type) = &mut self.button_type {
+            button_type.place(button_area);
+        }
     }
 
     /// Placing the possible component.
     pub fn place(&mut self, bounds: Rect) {
-        self.button_type.place(bounds);
+        if let Some(button_type) = &mut self.button_type {
+            button_type.place(bounds);
+        }
     }
 
     pub fn render<'s>(&'s self, target: &mut impl Renderer<'s>) {
-        self.button_type.render(target);
+        if let Some(button_type) = &self.button_type {
+            button_type.render(target);
+        }
     }
 
     /// Setting the visual state of the button - released/pressed.
     pub fn set_pressed(&mut self, ctx: &mut EventCtx, is_pressed: bool) {
-        if let ButtonType::Button(btn) = &mut self.button_type {
+        if let Some(ButtonType::Button(btn)) = &mut self.button_type {
             btn.set_pressed(ctx, is_pressed);
         }
     }
@@ -163,7 +162,7 @@ impl ButtonContainer {
     /// hold.
     pub fn maybe_trigger(&mut self, ctx: &mut EventCtx) -> Option<ButtonControllerMsg> {
         match self.button_type {
-            ButtonType::Button(_) => {
+            Some(ButtonType::Button(_)) => {
                 // Finding out whether the button was long-pressed
                 let long_press = self.pressed_since.is_some_and(|since| {
                     Instant::now().saturating_duration_since(since).to_millis() > self.long_press_ms
@@ -172,17 +171,17 @@ impl ButtonContainer {
                 self.long_pressed_timer.stop();
                 Some(ButtonControllerMsg::Triggered(self.pos, long_press))
             }
-            ButtonType::HoldToConfirm(_) => {
+            Some(ButtonType::HoldToConfirm(_)) => {
                 self.hold_ended(ctx);
                 Some(ButtonControllerMsg::ReleasedWithoutLongPress(self.pos))
             }
-            _ => None,
+            None => None,
         }
     }
 
     /// Find out whether hold-to-confirm was triggered.
     pub fn htc_got_triggered(&mut self, ctx: &mut EventCtx, event: Event) -> bool {
-        if let ButtonType::HoldToConfirm(htc) = &mut self.button_type {
+        if let Some(ButtonType::HoldToConfirm(htc)) = &mut self.button_type {
             if matches!(htc.event(ctx, event), Some(HoldToConfirmMsg::Confirmed)) {
                 return true;
             }
@@ -213,21 +212,21 @@ impl ButtonContainer {
 
     /// Registering the hold event
     pub fn hold_started(&mut self, ctx: &mut EventCtx) {
-        if let ButtonType::HoldToConfirm(htc) = &mut self.button_type {
+        if let Some(ButtonType::HoldToConfirm(htc)) = &mut self.button_type {
             htc.event(ctx, Event::Button(ButtonEvent::HoldStarted));
         }
     }
 
     /// Ending the hold event by releasing the button held
     pub fn hold_ended(&mut self, ctx: &mut EventCtx) {
-        if let ButtonType::HoldToConfirm(htc) = &mut self.button_type {
+        if let Some(ButtonType::HoldToConfirm(htc)) = &mut self.button_type {
             htc.event(ctx, Event::Button(ButtonEvent::HoldEnded));
         }
     }
 
     /// Canceling the hold event
     pub fn hold_canceled(&mut self, ctx: &mut EventCtx) {
-        if let ButtonType::HoldToConfirm(htc) = &mut self.button_type {
+        if let Some(ButtonType::HoldToConfirm(htc)) = &mut self.button_type {
             htc.event(ctx, Event::Button(ButtonEvent::HoldCanceled));
         }
     }
@@ -786,10 +785,10 @@ impl Component for AutomaticMover {
 #[cfg(feature = "ui_debug")]
 impl crate::trace::Trace for ButtonContainer {
     fn trace(&self, t: &mut dyn crate::trace::Tracer) {
-        if let ButtonType::Button(btn) = &self.button_type {
-            btn.trace(t);
-        } else if let ButtonType::HoldToConfirm(htc) = &self.button_type {
-            htc.trace(t);
+        match &self.button_type {
+            Some(ButtonType::Button(btn)) => btn.trace(t),
+            Some(ButtonType::HoldToConfirm(htc)) => htc.trace(t),
+            None => {}
         }
     }
 }
