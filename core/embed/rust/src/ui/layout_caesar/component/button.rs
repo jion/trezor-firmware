@@ -38,8 +38,7 @@ pub struct Button {
     pos: ButtonPos,
     content: ButtonContent,
     font: Font,
-    with_outline: bool,
-    with_arms: bool,
+    decoration: Option<Decoration>,
     fixed_width: Option<i16>,
     offset: Offset,
     state: State,
@@ -51,8 +50,7 @@ impl Button {
             pos,
             content: btn_details.content,
             font: btn_details.font,
-            with_outline: btn_details.with_outline,
-            with_arms: btn_details.with_arms,
+            decoration: btn_details.decoration,
             fixed_width: btn_details.fixed_width,
             offset: btn_details.offset,
             bounds: Rect::zero(),
@@ -102,17 +100,15 @@ impl Button {
             match &self.content {
                 ButtonContent::Text(text) => {
                     let text_width = text.map(|t| self.font.visible_text_width(t));
-                    if self.with_outline {
-                        text_width + 2 * theme::BUTTON_OUTLINE
-                    } else if self.with_arms {
-                        text_width + 2 * theme::ARMS_MARGIN
-                    } else {
-                        text_width
+                    match self.decoration {
+                        Some(Decoration::Outline) => text_width + 2 * theme::BUTTON_OUTLINE,
+                        Some(Decoration::Arms) => text_width + 2 * theme::ARMS_MARGIN,
+                        None => text_width,
                     }
                 }
                 ButtonContent::Icon(icon) => {
                     // When Icon does not have outline, hardcode its width
-                    if self.with_outline {
+                    if matches!(self.decoration, Some(Decoration::Outline)) {
                         icon.toif.width() + 2 * theme::BUTTON_OUTLINE
                     } else {
                         theme::BUTTON_ICON_WIDTH
@@ -122,7 +118,7 @@ impl Button {
         };
 
         // Arms should connect to the center, therefore decreasing the height
-        let button_height = if self.with_arms {
+        let button_height = if matches!(self.decoration, Some(Decoration::Arms)) {
             theme::BUTTON_HEIGHT - 2
         } else {
             theme::BUTTON_HEIGHT
@@ -139,12 +135,10 @@ impl Button {
     fn get_text_baseline(&self) -> Point {
         // Arms and outline require the text to be elevated.
         // Moving text to the right and elevating it for arms and outline.
-        let (mut offset_x, offset_y) = if self.with_outline {
-            (theme::BUTTON_OUTLINE, theme::BUTTON_OUTLINE)
-        } else if self.with_arms {
-            (theme::ARMS_MARGIN, theme::ARMS_MARGIN)
-        } else {
-            (0, 0)
+        let (mut offset_x, offset_y) = match self.decoration {
+            Some(Decoration::Outline) => (theme::BUTTON_OUTLINE, theme::BUTTON_OUTLINE),
+            Some(Decoration::Arms) => (theme::ARMS_MARGIN, theme::ARMS_MARGIN),
+            None => (0, 0),
         };
 
         // Centering the text in case of fixed width.
@@ -187,7 +181,7 @@ impl Component for Button {
                 .with_radius(3)
                 .with_bg(bg_color)
                 .render(target);
-        } else if self.with_outline {
+        } else if matches!(self.decoration, Some(Decoration::Outline)) {
             shape::Bar::new(area)
                 .with_radius(3)
                 .with_fg(fg_color)
@@ -198,7 +192,7 @@ impl Component for Button {
 
         // Optionally display "arms" at both sides of content - always in FG and BG
         // colors (they are not inverted).
-        if self.with_arms {
+        if matches!(self.decoration, Some(Decoration::Arms)) {
             shape::ToifImage::new(area.left_center(), theme::ICON_ARM_LEFT.toif)
                 .with_align(Alignment2D::TOP_RIGHT)
                 .with_fg(theme::FG)
@@ -224,7 +218,7 @@ impl Component for Button {
             ButtonContent::Icon(icon) => {
                 // Allowing for possible offset of the area from current style
                 let icon_area = area.translate(self.offset);
-                if self.with_outline {
+                if matches!(self.decoration, Some(Decoration::Outline)) {
                     shape::ToifImage::new(icon_area.center(), icon.toif)
                         .with_align(Alignment2D::CENTER)
                         .with_fg(fg_color)
@@ -263,6 +257,12 @@ enum State {
     Pressed,
 }
 
+#[derive(Copy, Clone)]
+pub enum Decoration {
+    Outline,
+    Arms,
+}
+
 #[derive(Clone)]
 pub enum ButtonContent {
     Text(TString<'static>),
@@ -275,8 +275,7 @@ pub struct ButtonDetails {
     pub content: ButtonContent,
     font: Font,
     pub duration: Option<Duration>,
-    with_outline: bool,
-    with_arms: bool,
+    decoration: Option<Decoration>,
     fixed_width: Option<i16>,
     offset: Offset,
     pub send_long_press: bool,
@@ -289,8 +288,7 @@ impl ButtonDetails {
             content: ButtonContent::Text(text),
             font: fonts::FONT_NORMAL_UPPER,
             duration: None,
-            with_outline: true,
-            with_arms: false,
+            decoration: Some(Decoration::Outline),
             fixed_width: None,
             offset: Offset::zero(),
             send_long_press: false,
@@ -303,8 +301,7 @@ impl ButtonDetails {
             content: ButtonContent::Icon(icon),
             font: fonts::FONT_NORMAL_UPPER,
             duration: None,
-            with_outline: false,
-            with_arms: false,
+            decoration: None,
             fixed_width: None,
             offset: Offset::zero(),
             send_long_press: false,
@@ -365,20 +362,20 @@ impl ButtonDetails {
     /// Down arrow to signal paginating forward. Takes half the screen's width
     pub fn down_arrow_icon_wide() -> Self {
         Self::icon(theme::ICON_ARROW_DOWN)
-            .with_outline(true)
+            .with_outline()
             .with_fixed_width(HALF_SCREEN_BUTTON_WIDTH)
     }
 
     /// Up arrow to signal paginating back. Takes half the screen's width
     pub fn up_arrow_icon_wide() -> Self {
         Self::icon(theme::ICON_ARROW_UP)
-            .with_outline(true)
+            .with_outline()
             .with_fixed_width(HALF_SCREEN_BUTTON_WIDTH)
     }
 
-    /// Possible outline around the button.
-    pub fn with_outline(mut self, outline: bool) -> Self {
-        self.with_outline = outline;
+    /// Outline around the button.
+    pub fn with_outline(mut self) -> Self {
+        self.decoration = Some(Decoration::Outline);
         self
     }
 
@@ -391,10 +388,8 @@ impl ButtonDetails {
     }
 
     /// Left and right "arms" around the button.
-    /// Automatically disabling the outline.
     pub fn with_arms(mut self) -> Self {
-        self.with_arms = true;
-        self.with_outline = false;
+        self.decoration = Some(Decoration::Arms);
         self
     }
 
