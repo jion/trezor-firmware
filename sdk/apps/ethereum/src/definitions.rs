@@ -10,7 +10,10 @@ use alloc::string::String;
 use prost::Message;
 #[cfg(test)]
 use std::string::String;
-use trezor_app_sdk::{Error, crypto::{self, Hasher}};
+use trezor_app_sdk::{
+    Error,
+    crypto::{self, Hasher},
+};
 
 const THRESHOLD: usize = 2;
 const PUBLIC_KEYS: [&[u8;32]; 3] = [
@@ -29,13 +32,13 @@ const DEV_PUBLIC_KEYS: [&[u8;32]; 3] = [
 const MIN_DATA_VERSION: u32 = 1764611524;
 const FORMAT_VERSION: &[u8] = b"trzd1";
 
-pub struct Definitions {
-    pub network: NetworkInfo,
-    pub token: Option<TokenInfo>,
+pub(crate) struct Definitions {
+    network: NetworkInfo,
+    token: Option<TokenInfo>,
 }
 
 impl Definitions {
-    pub fn new(network: NetworkInfo, token: Option<TokenInfo>) -> Self {
+    fn new(network: NetworkInfo, token: Option<TokenInfo>) -> Self {
         Self { network, token }
     }
 
@@ -311,7 +314,7 @@ fn _networks_iterator() -> &'static [(u64, u32, &'static str, &'static str)] {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::definitions::{by_chain_id, unknown_network};
+    use crate::definitions::unknown_network;
     use crate::proto::definitions::{NetworkInfo, TokenInfo};
     use crate::tokens::unknown_token;
 

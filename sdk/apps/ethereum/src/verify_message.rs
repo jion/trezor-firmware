@@ -1,6 +1,7 @@
 use crate::{
-    common::{confirm_signverify, decode_message},
+    common::decode_message,
     helpers::{address_from_bytes, bytes_from_address},
+    layout::confirm_signverify,
     proto::{
         common::{Success, button_request::ButtonRequestType},
         ethereum::VerifyMessage,

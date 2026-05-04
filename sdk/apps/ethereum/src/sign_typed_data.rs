@@ -1,5 +1,5 @@
 use crate::{
-    common::require_confirm_address,
+    layout::require_confirm_address,
     definitions::Definitions,
     helpers::{address_from_bytes, decode_typed_data},
     paths::Bip32Path,

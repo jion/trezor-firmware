@@ -1,7 +1,8 @@
 use crate::{
-    common::{COIN, confirm_signverify},
+    common::COIN,
     definitions::Definitions,
     helpers::address_from_bytes,
+    layout::confirm_signverify,
     paths::Bip32Path,
     proto::ethereum::{MessageSignature, SignMessage},
     uformat,

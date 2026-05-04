@@ -26,13 +26,16 @@ mod ed25519;
 mod get_address;
 mod get_public_key;
 mod helpers;
+mod layout;
 mod paths;
 mod payment_request;
 mod rlp;
+mod sc_constants;
 mod sign_message;
 mod sign_tx;
 mod sign_tx_eip1559;
 mod sign_typed_data;
+mod staking;
 mod strutil;
 mod tokens;
 mod verify_message;
@@ -52,6 +55,7 @@ static ALLOCATOR: emballoc::Allocator<65536> = emballoc::Allocator::new();
 /// Macro to generate handler functions
 macro_rules! wire_handler {
     ($handler_name:ident, $request_type:ty, $response_msg:expr, $handler_fn:path) => {
+        #[inline(never)]
         fn $handler_name(request_data: &[u8]) -> Result<()> {
             let request =
                 <$request_type>::decode(request_data).map_err(|_| Error::InvalidMessage)?;

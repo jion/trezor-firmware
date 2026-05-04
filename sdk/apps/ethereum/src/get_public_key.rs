@@ -13,7 +13,7 @@ use trezor_app_sdk::{Error, Result, crypto, ui, util::HdNodeData};
 
 const VERSION: u32 = 0x0488B21E;
 
-pub fn get_public_key(msg: GetPublicKey) -> Result<PublicKey> {
+pub(crate) fn get_public_key(msg: GetPublicKey) -> Result<PublicKey> {
     let mut public_key = PublicKey::default();
 
     let xpub = crypto::get_xpub(&msg.address_n)?;

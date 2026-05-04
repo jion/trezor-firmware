@@ -1,7 +1,7 @@
 use crate::{
     common::{
-        EIP_7702_TX_TYPE, SC_ARGUMENT_ADDRESS_BYTES, SC_ARGUMENT_BYTES, check_common_fields,
-        confirm_tx_data, get_eip_7702_known_address, send_request_chunk,
+        EIP_7702_TX_TYPE, check_common_fields, confirm_tx_data, get_eip_7702_known_address,
+        send_request_chunk,
     },
     definitions::Definitions,
     helpers::{bytes_from_address, format_ethereum_amount, get_fee_items_regular},
@@ -23,9 +23,6 @@ use trezor_app_sdk::{
     crypto::{self, Hasher},
     ui::{self, Property},
 };
-
-// Compile-time assertion
-const _: () = assert!(SC_ARGUMENT_ADDRESS_BYTES <= SC_ARGUMENT_BYTES);
 
 // Maximum chain_id which returns the full signature_v (which must fit into an uint32).
 // chain_ids larger than this will only return one bit and the caller must recalculate

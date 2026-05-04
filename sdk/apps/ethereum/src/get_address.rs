@@ -12,7 +12,7 @@ use crate::{
 use trezor_app_sdk::{Result, crypto, ui};
 
 /// Ethereum uses Bitcoin xpub format
-pub fn get_address(msg: GetAddress) -> Result<Address> {
+pub(crate) fn get_address(msg: GetAddress) -> Result<Address> {
     let dp: Bip32Path = Bip32Path::from_slice(&msg.address_n);
 
     let slip44 = dp.slip44();
