@@ -134,6 +134,7 @@ model_t3w1 = [
 # Selectable features
 # --------------------------------------------------------------------------
 
+bootloader_devel = ["sec/bootloader_devel"]
 emulator = ["io/emulator"]
 clippy = ["trezor_lib/clippy"]
 dbg_console_swo = ["dbg_console", "sys/dbg_console_swo"]
@@ -142,6 +143,7 @@ dbg_console_system_view = ["dbg_console", "sys/dbg_console_system_view"]
 debug = ["trezor_lib/debug"]
 debuglink = ["trezor_lib/debuglink", "io/usb_iface_debug"]
 disable_animation = []
+production = ["io/production"]
 ui_debug = ["trezor_lib/ui_debug"]
 ui_debug_overlay = ["trezor_lib/ui_debug_overlay"]
 ui_performance_overlay = ["trezor_lib/ui_performance_overlay"]

@@ -89,6 +89,10 @@ fn main() -> Result<()> {
             ]
         );
 
+        if cfg!(feature = "bootloader_devel") {
+            lib.add_define("BOOTLOADER_DEVEL", Some("1"));
+        }
+
         if cfg!(not(feature = "emulator")) && cfg!(not(feature = "secure_mode")) {
             // Linking sec layer in non-secure mode
             lib.add_source("../sys/smcall/stm32/smcall_stubs.c");

@@ -84,12 +84,12 @@ model_t3w1 = [
 # Selectable features
 # --------------------------------------------------------------------------
 
-bootloader_devel = []
-bootloader_qa = []
+bootloader_devel = ["sec/bootloader_devel"]
 clippy = []
 emulator = ["sec/emulator"]
 dbg_console_swo = ["dbg_console"]
 dbg_console_system_view = ["dbg_console", "sys/system_view"]
+force_bootloader_upgrade = []
 optiga_testing = ["sec/optiga_testing"]
 production = ["sec/production"]
 storage_insecure_testing_mode = ["sec/storage_insecure_testing_mode"]

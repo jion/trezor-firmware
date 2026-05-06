@@ -257,9 +257,9 @@ pub struct BuildArgs {
     #[arg(long)]
     pub production: bool,
 
-    /// Use QA bootloader
+    /// Force bootloader upgrade
     #[arg(long)]
-    pub bootloader_qa: bool,
+    pub force_bootloader_upgrade: bool,
 
     /// Use dev bootloader
     #[arg(long)]
@@ -363,8 +363,12 @@ impl BuildArgs {
             features.push("bootloader_devel");
         }
 
-        if self.bootloader_qa {
-            features.push("bootloader_qa");
+        // if self.production && self.bootloader_devel {
+        //    bail!("bootloader-devel cannot be enabled in production builds");
+        // }
+
+        if self.force_bootloader_upgrade {
+            features.push("force_bootloader_upgrade");
         }
 
         if self.emulator {

@@ -140,7 +140,7 @@ model_t3w1 = [
 #  Selectable features
 # --------------------------------------------------------------------------
 
-bootloader_devel = []
+bootloader_devel = ["sec/bootloader_devel"]
 clippy = ["trezor_lib/clippy"]
 emulator = ["io/emulator"]
 dbg_console_swo = ["dbg_console"]

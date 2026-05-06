@@ -15,7 +15,7 @@ pub fn elf_to_bin(
     source: &Path,
     component: Component,
     model: Model,
-    production: bool,
+    use_dev_keys: bool,
 ) -> Result<PathBuf> {
     match component {
         Component::Boardloader => objcopy(
@@ -67,7 +67,7 @@ pub fn elf_to_bin(
                     [] as [&str; 0],
                 )?;
 
-                sign_binary(&body_bin, Component::Prodtest, model, production)?;
+                sign_binary(&body_bin, Component::Prodtest, model, use_dev_keys)?;
 
                 let header_bin = objcopy_ex(
                     source,
@@ -84,7 +84,12 @@ pub fn elf_to_bin(
     }
 }
 
-pub fn sign_binary(binary: &Path, target: Component, model: Model, production: bool) -> Result<()> {
+pub fn sign_binary(
+    binary: &Path,
+    target: Component,
+    model: Model,
+    use_dev_keys: bool,
+) -> Result<()> {
     println!(
         "xtask: Signing binary `{}`",
         binary
@@ -97,7 +102,7 @@ pub fn sign_binary(binary: &Path, target: Component, model: Model, production: b
 
     let mut cmd = process::Command::new(header_tool);
 
-    if !production {
+    if use_dev_keys {
         // Use dev keys for signing
         cmd.arg("-D");
     }

@@ -117,11 +117,13 @@ model_t3w1 = [
 # Selectable features
 # --------------------------------------------------------------------------
 
+bootloader_devel = ["sec/bootloader_devel"]
 clippy = []
 emulator = ["io/emulator"]
 dbg_console_swo = ["dbg_console"]
 dbg_console_vcp = ["dbg_console", "io/usb_iface_vcp"]
 dbg_console_system_view = ["dbg_console", "sys/system_view"]
+production = ["io/production"]
 
 # --------------------------------------------------------------------------
 # Automatically derived features (do not enable from outside)

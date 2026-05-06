@@ -52,7 +52,7 @@ pub fn vendor_header_path(models_dir: impl AsRef<Path>, target: &str) -> Result<
 }
 
 fn get_firmware_vendor() -> &'static str {
-    if has_feature("bootloader_qa") || has_feature("bootloader_devel") {
+    if has_feature("bootloader_devel") {
         if has_feature("unsafe_fw") {
             "unsafe_signed_dev"
         } else {
@@ -70,10 +70,10 @@ fn get_firmware_vendor() -> &'static str {
 }
 
 fn get_prodtest_vendor() -> &'static str {
-    if has_feature("production") {
-        "prodtest_signed_prod"
-    } else if has_feature("bootloader_devel") {
+    if has_feature("bootloader_devel") {
         "prodtest_DO_NOT_SIGN_signed_dev"
+    } else if has_feature("production") {
+        "prodtest_signed_prod"
     } else {
         "unsafe_signed_prod"
     }

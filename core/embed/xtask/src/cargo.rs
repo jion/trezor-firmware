@@ -83,13 +83,15 @@ fn build_impl(args: BuildArgs, is_dependency: bool) -> Result<()> {
     let elf = helpers::elf_path(&args)?;
 
     if !args.emulator {
+        let use_dev_keys = args.bootloader_devel || !args.production;
+
         // For hardware targets, we need to convert the ELF file into a raw
         // binary before signing it.
-        let bin = postbuild::elf_to_bin(&elf, args.component, args.model, args.production)?;
+        let bin = postbuild::elf_to_bin(&elf, args.component, args.model, use_dev_keys)?;
 
         // Sign the binary except for those that don't have headers
         if !matches!(args.component, Component::Boardloader | Component::Kernel) {
-            postbuild::sign_binary(&bin, args.component, args.model, args.production)?;
+            postbuild::sign_binary(&bin, args.component, args.model, use_dev_keys)?;
         }
 
         if args.component == Component::Firmware {

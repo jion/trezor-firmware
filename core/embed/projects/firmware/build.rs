@@ -23,6 +23,10 @@ fn main() -> Result<()> {
             lib.add_source("../../api/trezor_api_v1_impl.c");
         }
 
+        if cfg!(feature = "force_bootloader_uprade") {
+            lib.add_define("FORCE_BOOTLOADER_UPGRADE", Some("1"));
+        }
+
         lib.embed_binary(
             xbuild::vendor_header_path("../../models", "firmware")?,
             "vendorheader",
@@ -48,8 +52,8 @@ fn embed_kernel_binary(lib: &mut CLibrary) -> Result<()> {
 fn embed_bootloader_binary(lib: &mut CLibrary) -> Result<()> {
     let model_id = xbuild::current_model_id()?;
     let model_dir = format!("../../models/{}", model_id);
-    let suffix = if cfg!(feature = "bootloader_devel") || cfg!(feature = "bootloader_qa") {
-        "_qa"
+    let suffix = if cfg!(feature = "bootloader_devel") {
+        "_devel"
     } else {
         ""
     };
@@ -61,10 +65,6 @@ fn embed_bootloader_binary(lib: &mut CLibrary) -> Result<()> {
         lib.embed_binary(bootloader, "bootloader")?;
     } else {
         lib.embed_compressed_binary(bootloader, "bootloader")?;
-    }
-
-    if cfg!(feature = "bootloader_qa") {
-        lib.add_define("BOOTLOADER_QA", Some("1"));
     }
 
     Ok(())

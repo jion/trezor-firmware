@@ -303,9 +303,9 @@ options:
     type: checkbox
     group: Signing
 
-  - id: bootloader-qa
-    name: QA Bootloader
-    description: Uses the QA bootloader.
+  - id: force-bootloader-upgrade
+    name: Force Bootloader Upgrade
+    description: Forces a bootloader upgrade.
     when: all(target(hardware), component(firmware))
     type: checkbox
     group: Signing
@@ -313,7 +313,7 @@ options:
   - id: bootloader-devel
     name: Dev Bootloader
     description: Uses the development bootloader.
-    when: all(target(hardware), any(component(firmware), component(prodtest)))
+    when: all(target(hardware))
     type: checkbox
     group: Signing
 

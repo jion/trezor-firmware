@@ -132,8 +132,7 @@ model_t3w1 = [
 # --------------------------------------------------------------------------
 
 app_loading = ["io/app_loading", "io/ipc"]
-bootloader_devel = []
-bootloader_qa = []
+bootloader_devel = ["sec/bootloader_devel"]
 clippy = []
 emulator = ["io/emulator"]
 block_on_vcp = ["sys/block_on_vcp"]
@@ -141,6 +140,7 @@ dbg_console_swo = ["dbg_console", "sys/dbg_console_swo"]
 dbg_console_vcp = ["dbg_console", "sys/dbg_console_vcp", "io/usb_iface_vcp"]
 dbg_console_system_view = ["dbg_console", "sys/dbg_console_system_view"]
 debuglink = ["io/usb_iface_debug"]
+force_bootloader_upgrade = []
 optiga_testing = ["sec/optiga_testing"]
 production = ["sys/production"]
 storage_insecure_testing_mode = ["sec/storage_insecure_testing_mode"]
