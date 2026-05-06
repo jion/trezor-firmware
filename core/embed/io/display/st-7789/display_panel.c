@@ -17,8 +17,10 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include "display_panel.h"
+#include <trezor_bsp.h>
+
 #include "display_io.h"
+#include "display_panel.h"
 
 #ifdef DISPLAY_PANEL_T2T1
 #include "panels/t2t1.h"
