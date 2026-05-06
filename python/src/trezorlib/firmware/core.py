@@ -357,8 +357,8 @@ class BootableImage(Struct):
         self, slh_signature: bytes, ec_signature: bytes, slot_idx: int
     ) -> None:
         if not (
-            0 <= slot_idx <= len(self.unauth.slh_signatures)
-            and 0 <= slot_idx <= len(self.unauth.ec_signatures)
+            0 <= slot_idx < len(self.unauth.slh_signatures)
+            and 0 <= slot_idx < len(self.unauth.ec_signatures)
         ):
             raise ValueError("Invalid pubkey-pair slot_idx")
         if len(slh_signature) != 7856:
