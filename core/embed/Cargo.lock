@@ -1388,6 +1388,7 @@ dependencies = [
 name = "xbuild"
 version = "0.1.0"
 dependencies = [
+ "bindgen",
  "cc",
  "color-eyre",
  "globset",
