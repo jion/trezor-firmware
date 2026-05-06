@@ -499,7 +499,9 @@ class BootloaderV2Image(firmware.BootableImage):
 
         if mask == 0:
             raise ValueError("Sigmask cannot be 0.")
-        if mask.bit_length() > len(self.public_ec_keys(dev_keys)):
+        if (mask.bit_length() > len(self.public_ec_keys(dev_keys))) or (
+            mask.bit_length() > len(self.public_pq_keys(dev_keys))
+        ):
             raise ValueError("Sigmask specifies more public keys than provided.")
 
         for i, key in enumerate(self.public_ec_keys(dev_keys)):

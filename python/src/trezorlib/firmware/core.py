@@ -356,10 +356,15 @@ class BootableImage(Struct):
     def insert_signatures(
         self, slh_signature: bytes, ec_signature: bytes, slot_idx: int
     ) -> None:
-        if not 0 <= slot_idx <= len(self.unauth.slh_signatures):
+        if not (
+            0 <= slot_idx <= len(self.unauth.slh_signatures)
+            and 0 <= slot_idx <= len(self.unauth.ec_signatures)
+        ):
             raise ValueError("Invalid pubkey-pair slot_idx")
         if len(slh_signature) != 7856:
-            raise ValueError(f"slh_signature must be 7856 bytes, got {len(slh_signature)}")
+            raise ValueError(
+                f"slh_signature must be 7856 bytes, got {len(slh_signature)}"
+            )
         if len(ec_signature) != 64:
             raise ValueError(f"ec_signature must be 64 bytes, got {len(ec_signature)}")
         self.unauth.slh_signatures[slot_idx] = slh_signature
