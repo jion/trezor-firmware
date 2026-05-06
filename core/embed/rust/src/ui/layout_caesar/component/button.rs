@@ -678,15 +678,6 @@ impl ButtonLayout {
         Self::new(None, Some(ButtonDetails::armed_text(text)), None)
     }
 
-    /// HTC on both sides.
-    pub fn htc_none_htc(left: TString<'static>, right: TString<'static>) -> Self {
-        Self::new(
-            Some(ButtonDetails::text(left).with_default_duration()),
-            None,
-            Some(ButtonDetails::text(right).with_default_duration()),
-        )
-    }
-
     /// Only left arrow.
     pub fn arrow_none_none() -> Self {
         Self::new(Some(ButtonDetails::left_arrow_icon()), None, None)
