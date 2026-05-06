@@ -1,6 +1,7 @@
 pub mod cc_generator;
 pub mod compile;
 pub mod embed;
+pub mod rust_bindings;
 
 use std::path::{Path, PathBuf};
 
@@ -42,6 +43,9 @@ pub struct CLibrary {
     // when using this library. This includes both libraries added directly
     // to this library and libraries imported from other crates.
     libs: Vec<String>,
+
+    // Builder for generating Rust bindings to this library.
+    builder: Option<bindgen::Builder>,
 }
 
 impl CLibrary {
@@ -57,6 +61,7 @@ impl CLibrary {
             private_attrs: CompileAttrs::default(),
             public_attrs: CompileAttrs::default(),
             libs: Vec::new(),
+            builder: None,
         }
     }
 

@@ -86,17 +86,20 @@ fn get_prodtest_vendor() -> &'static str {
 pub fn build(f: impl FnOnce(&mut CLibrary) -> Result<()>) -> Result<()> {
     color_eyre::install()?;
 
-    if rust_analyser_is_running() {
-        return Ok(());
-    }
-
     let mut lib = CLibrary::new();
     configure_compiler_defaults(&mut lib);
 
     f(&mut lib)?;
-    lib.compile()?;
 
-    lib.generate_compile_commands()
+    lib.generate_rust_bindings(!has_feature("emulator"))?;
+    lib.export_library_metadata()?;
+
+    if !rust_analyser_is_running() {
+        lib.compile()?;
+        lib.generate_compile_commands()?;
+    }
+
+    Ok(())
 }
 
 /// Entry point for build scripts that compile and link a top-level binary.
@@ -106,19 +109,23 @@ pub fn build(f: impl FnOnce(&mut CLibrary) -> Result<()>) -> Result<()> {
 pub fn build_and_link(target: &str, f: impl FnOnce(&mut CLibrary) -> Result<()>) -> Result<()> {
     color_eyre::install()?;
 
-    if rust_analyser_is_running() {
-        return Ok(());
-    }
-
     let mut lib = CLibrary::new();
     configure_compiler_defaults(&mut lib);
 
     f(&mut lib)?;
-    lib.compile()?;
+
+    lib.generate_rust_bindings(!has_feature("emulator"))?;
+    lib.export_library_metadata()?;
+
+    if !rust_analyser_is_running() {
+        lib.compile()?;
+        lib.generate_compile_commands()?;
+        lib.merge_compile_commands()?;
+    }
+
     lib.link_as(target)?;
 
-    lib.generate_compile_commands()?;
-    lib.merge_compile_commands()
+    Ok(())
 }
 
 fn configure_compiler_defaults(lib: &mut CLibrary) {
