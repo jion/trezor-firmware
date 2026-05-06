@@ -18,7 +18,7 @@ impl CLibrary {
         Ok(())
     }
 
-    /// Generates rust bininding (a .rs file) from the configured builder and 
+    /// Generates rust bininding (a .rs file) from the configured builder and
     /// writes it to the OUT_DIR.
     pub(crate) fn generate_rust_bindings(&mut self, use_cc_includes: bool) -> Result<()> {
         if let Some(builder) = self.builder.take() {

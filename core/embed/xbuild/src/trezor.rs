@@ -97,6 +97,11 @@ pub fn build(f: impl FnOnce(&mut CLibrary) -> Result<()>) -> Result<()> {
     if !rust_analyser_is_running() {
         lib.compile()?;
         lib.generate_compile_commands()?;
+
+        // Building test binary?
+        if has_feature("test") {
+            lib.link_as("firmware")?;
+        }
     }
 
     Ok(())
