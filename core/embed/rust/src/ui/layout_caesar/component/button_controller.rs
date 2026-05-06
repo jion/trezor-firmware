@@ -161,7 +161,7 @@ impl ButtonContainer {
     /// a Triggered message. If it is a hold-to-confirm button, it ends the
     /// hold.
     pub fn maybe_trigger(&mut self, ctx: &mut EventCtx) -> Option<ButtonControllerMsg> {
-        match self.button_type {
+        match &self.button_type {
             Some(ButtonType::Button(_)) => {
                 // Finding out whether the button was long-pressed
                 let long_press = self.pressed_since.is_some_and(|since| {
