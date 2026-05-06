@@ -91,8 +91,6 @@ impl CLibrary {
                 .collect::<Vec<_>>();
             // Build static library from all objects
             make_static_library(objects, &lib_name)?;
-            // Export library metadata for downstream crates
-            self.export_library_metadata()?;
             Ok::<(), color_eyre::eyre::Report>(())
         })
         .context(format!("Failed to build `{}` library", lib_name))
@@ -201,7 +199,7 @@ impl CLibrary {
 
     /// Exports the library's public compile attributes as Cargo metadata
     /// for downstream crates. They can be imported by CLibrary::import_crate.
-    fn export_library_metadata(&self) -> Result<()> {
+    pub(crate) fn export_library_metadata(&self) -> Result<()> {
         // Public attributes
         self.get_public_attrs().export_as_metadata()?;
 

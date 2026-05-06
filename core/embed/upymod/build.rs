@@ -285,26 +285,28 @@ fn main() -> Result<()> {
             bail_unsupported!();
         }
 
+        if cfg!(not(feature = "emulator")) {
+            // This file must not be preprocessed in MpyBuilder so it is added here
+            // after the build_genhdr step
+            lib.add_sources_from_folder(mpy_dir, ["shared/runtime/gchelper_m3.s"]);
+        }
+
         // Include OUT_DIR for so the code can use #include <genhdr/xxx.h>
         lib.add_include(PathBuf::from(env::var("OUT_DIR").unwrap()));
 
         // Defines SCM_REVISION_INIT
         let scm_revision_xor2 = define_scm_revision(lib)?;
 
-        // Build content of genhdr folder
-        let mpy_builder = MpyBuilder::new(lib, scm_revision_xor2);
-        let qstr_preprocessed = mpy_builder.build_genhdr()?;
+        if !xbuild::rust_analyser_is_running() {
+            // Build content of genhdr folder
+            let mpy_builder = MpyBuilder::new(lib, scm_revision_xor2);
+            let qstr_preprocessed = mpy_builder.build_genhdr()?;
 
-        if cfg!(feature = "frozen") {
-            // Build frozen_mpy.c if frozen modules are enabled
-            let mpy_frozen_c = mpy_builder.build_frozen_modules(&qstr_preprocessed)?;
-            lib.add_source(mpy_frozen_c);
-        }
-
-        if cfg!(not(feature = "emulator")) {
-            // This file must not be preprocessed in MpyBuilder so it is added here
-            // after the build_genhdr step
-            lib.add_sources_from_folder(mpy_dir, ["shared/runtime/gchelper_m3.s"]);
+            if cfg!(feature = "frozen") {
+                // Build frozen_mpy.c if frozen modules are enabled
+                let mpy_frozen_c = mpy_builder.build_frozen_modules(&qstr_preprocessed)?;
+                lib.add_source(mpy_frozen_c);
+            }
         }
 
         Ok(())
@@ -787,9 +789,20 @@ impl<'a> MpyBuilder<'a> {
         assert!(!py_files.as_paths().is_empty(), "No frozen modules found");
 
         let mpy_cross = self.build_mpy_cross()?;
+        let crate_dir = self.crate_dir.clone();
+        let out_dir = self.out_dir.clone();
+        let py_src_dir = self.py_src_dir.clone();
 
-        let compile_func =
-            |file: &&PathBuf| self.build_frozen_module(file, &sed_scripts, &mpy_cross);
+        let compile_func = move |file: &&PathBuf| {
+            Self::build_frozen_module(
+                file,
+                &crate_dir,
+                &out_dir,
+                &py_src_dir,
+                &sed_scripts,
+                &mpy_cross,
+            )
+        };
 
         // Run parallel compilation of .py files to .mpy using mpy-cross
         let mut mpy_files = xbuild::run_parallel(py_files.as_paths(), compile_func)
@@ -819,14 +832,16 @@ impl<'a> MpyBuilder<'a> {
     }
 
     fn build_frozen_module(
-        &self,
         source: &Path,
+        crate_dir: &Path,
+        out_dir: &Path,
+        py_src_dir: &Path,
         sed_scripts: &[String],
         mpy_cross: &Path,
     ) -> Result<PathBuf> {
         // Create .i file from .py source using sed to replace conditional
         // expressions with literal True/False
-        let i_file = xbuild::derive_output_path(&self.crate_dir, source, &self.out_dir, "i");
+        let i_file = xbuild::derive_output_path(crate_dir, source, out_dir, "i");
         let mut cmd = std::process::Command::new("sed");
         cmd.args(sed_scripts).arg(source);
 
@@ -847,7 +862,7 @@ impl<'a> MpyBuilder<'a> {
         };
 
         // Make short name that appears in mpy-cross output
-        let source_name = source.strip_prefix(&self.py_src_dir).unwrap_or(source);
+        let source_name = source.strip_prefix(py_src_dir).unwrap_or(source);
 
         // Compile .i file to .mpy using mpy-cross.
         let mpy_file = i_file.with_extension("mpy").to_path_buf();

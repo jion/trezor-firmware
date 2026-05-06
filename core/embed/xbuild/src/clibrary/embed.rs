@@ -6,8 +6,11 @@ use color_eyre::{
 };
 
 use super::CLibrary;
-use crate::dep_tracking::{run_command, run_if_changed};
 use crate::helpers::{derive_output_path, ensure_parent_directory, path_from_env};
+use crate::{
+    dep_tracking::{run_command, run_if_changed},
+    rust_analyser_is_running,
+};
 
 use zlib_rs::{DeflateConfig, ReturnCode, compress_bound, compress_slice};
 
@@ -18,6 +21,11 @@ impl CLibrary {
     /// The binary data will be accessible in C code via symbols named
     /// `<section>_start`, `<section>_end` and `<section>_size`.
     pub fn embed_binary(&mut self, binary_path: impl AsRef<Path>, section: &str) -> Result<()> {
+        if rust_analyser_is_running() && !binary_path.as_ref().exists() {
+            // Prevent errors due to missing binary files when running rust-analyser.
+            return Ok(());
+        }
+
         let binary_path = binary_path.as_ref();
 
         let redefine_sym = |suffix: &str| {
@@ -67,6 +75,11 @@ impl CLibrary {
         binary_path: impl AsRef<Path>,
         section: &str,
     ) -> Result<()> {
+        if rust_analyser_is_running() && !binary_path.as_ref().exists() {
+            // Prevent errors due to missing binary files when running rust-analyser.
+            return Ok(());
+        }
+
         let binary_path = binary_path.as_ref();
 
         let base_dir = path_from_env("CARGO_MANIFEST_DIR")?;

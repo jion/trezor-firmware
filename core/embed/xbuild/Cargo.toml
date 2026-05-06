@@ -4,6 +4,7 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
+bindgen.workspace = true
 color-eyre.workspace = true
 cc = "1.2.56"
 globset = "0.4.18"

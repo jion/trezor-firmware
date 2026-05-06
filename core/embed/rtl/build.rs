@@ -173,7 +173,9 @@ fn add_crypto(lib: &mut xbuild::CLibrary) -> Result<()> {
 
     if cfg!(feature = "insecure_prng") {
         if cfg!(feature = "production") {
-            bail!("insecure_prng cannot be enabled in production builds");
+            if !xbuild::rust_analyser_is_running() {
+                bail!("insecure_prng cannot be enabled in production builds");
+            }
         }
         lib.add_define("USE_INSECURE_PRNG", Some("1"));
         lib.add_source(PathBuf::from(crypto_path).join("rand_insecure.c"));
