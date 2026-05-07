@@ -22,8 +22,8 @@ pub fn resolve_features(args: &BuildArgs) -> Result<ResolvedBuild> {
         features.push("bootloader_devel".into());
     }
 
-    if args.bootloader_qa {
-        features.push("bootloader_qa".into());
+    if args.force_bootloader_upgrade {
+        features.push("force_bootloader_upgrade".into());
     }
 
     if args.emulator {
