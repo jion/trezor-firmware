@@ -1,3 +1,5 @@
+cargo-features = ["panic-immediate-abort"]
+
 [package]
 name = "ethereum_rust"
 version = "0.1.0"
@@ -9,7 +11,7 @@ debug = 2       # full DWARF info
 strip = "none"
 
 [profile.release]
-panic = "abort"
+panic = "immediate-abort"
 opt-level = "z"
 lto = "fat"
 codegen-units = 1
