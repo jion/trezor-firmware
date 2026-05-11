@@ -48,3 +48,8 @@ class TupleAdapter(construct.Adapter):
 
     def _decode(self, obj: t.Any, context: t.Any, path: t.Any) -> t.Any:
         return tuple(obj)
+
+
+class Reserved(construct.Bytes):
+    def __init__(self, length: int) -> None:
+        super().__init__(length)
