@@ -56,6 +56,7 @@ def generate(env):
         button = env["use_button"]
         emulator = env["emulator"]
         haptic = env["use_haptic"]
+        touch_wakeup = env["use_touch_wakeup"]
         layout_bolt = env["ui_layout"] == "UI_LAYOUT_BOLT"
         layout_caesar = env["ui_layout"] == "UI_LAYOUT_CAESAR"
         layout_delizia = env["ui_layout"] == "UI_LAYOUT_DELIZIA"
@@ -77,6 +78,7 @@ def generate(env):
             rf"-e 's/utils\.USE_MCU_ATTESTATION/{mcu_attestation}/g'",
             rf"-e 's/utils\.USE_BUTTON/{button}/g'",
             rf"-e 's/utils\.USE_HAPTIC/{haptic}/g'",
+            rf"-e 's/utils\.USE_TOUCH_WAKEUP/{touch_wakeup}/g'",
             rf"-e 's/utils\.EMULATOR/{emulator}/g'",
             rf"-e 's/utils\.UI_LAYOUT == \"BOLT\"/{layout_bolt}/g'",
             rf"-e 's/utils\.UI_LAYOUT == \"CAESAR\"/{layout_caesar}/g'",
