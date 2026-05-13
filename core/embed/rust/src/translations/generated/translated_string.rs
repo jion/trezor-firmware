@@ -1621,6 +1621,7 @@ pub enum TranslatedString {
     n4w1__err_empty = 1223,  // {"Bolt": "", "Caesar": "", "Delizia": "", "Eckhart": "This tag is empty. Continue to scan a different tag."}
     n4w1__err_nonempty = 1224,  // {"Bolt": "", "Caesar": "", "Delizia": "", "Eckhart": "Non-empty N4W1 tag."}
     n4w1__err_damaged = 1225,  // {"Bolt": "", "Caesar": "", "Delizia": "", "Eckhart": "This tag is damaged. Continue to try again or scan the next tag."}
+    words__tap_to_wake = 1226,  // "Tap to wake"
 }
 
 impl TranslatedString {
@@ -2854,6 +2855,7 @@ impl TranslatedString {
                 "",
                 "",
                 "",
+                "Tap to wake",
             );
 
             #[cfg(all(feature = "debug", feature = "universal_fw"))]
@@ -4085,6 +4087,7 @@ impl TranslatedString {
                 20260,
                 20260,
                 20260,
+                20271,
             ];
 
             #[cfg(all(feature = "debug", not(feature = "universal_fw")))]
@@ -5315,6 +5318,7 @@ impl TranslatedString {
                 "",
                 "",
                 "",
+                "Tap to wake",
             );
 
             #[cfg(all(feature = "debug", not(feature = "universal_fw")))]
@@ -6546,6 +6550,7 @@ impl TranslatedString {
                 20260,
                 20260,
                 20260,
+                20271,
             ];
 
             #[cfg(all(not(feature = "debug"), feature = "universal_fw"))]
@@ -7776,6 +7781,7 @@ impl TranslatedString {
                 "",
                 "",
                 "",
+                "Tap to wake",
             );
 
             #[cfg(all(not(feature = "debug"), feature = "universal_fw"))]
@@ -9007,6 +9013,7 @@ impl TranslatedString {
                 20260,
                 20260,
                 20260,
+                20271,
             ];
 
             #[cfg(all(not(feature = "debug"), not(feature = "universal_fw")))]
@@ -10237,6 +10244,7 @@ impl TranslatedString {
                 "",
                 "",
                 "",
+                "Tap to wake",
             );
 
             #[cfg(all(not(feature = "debug"), not(feature = "universal_fw")))]
@@ -11468,6 +11476,7 @@ impl TranslatedString {
                 20260,
                 20260,
                 20260,
+                20271,
             ];
 
         } else if #[cfg(feature = "layout_caesar")] {
@@ -12699,6 +12708,7 @@ impl TranslatedString {
                 "",
                 "",
                 "",
+                "Tap to wake",
             );
 
             #[cfg(all(feature = "debug", feature = "universal_fw"))]
@@ -13930,6 +13940,7 @@ impl TranslatedString {
                 18285,
                 18285,
                 18285,
+                18296,
             ];
 
             #[cfg(all(feature = "debug", not(feature = "universal_fw")))]
@@ -15160,6 +15171,7 @@ impl TranslatedString {
                 "",
                 "",
                 "",
+                "Tap to wake",
             );
 
             #[cfg(all(feature = "debug", not(feature = "universal_fw")))]
@@ -16391,6 +16403,7 @@ impl TranslatedString {
                 18285,
                 18285,
                 18285,
+                18296,
             ];
 
             #[cfg(all(not(feature = "debug"), feature = "universal_fw"))]
@@ -17621,6 +17634,7 @@ impl TranslatedString {
                 "",
                 "",
                 "",
+                "Tap to wake",
             );
 
             #[cfg(all(not(feature = "debug"), feature = "universal_fw"))]
@@ -18852,6 +18866,7 @@ impl TranslatedString {
                 18285,
                 18285,
                 18285,
+                18296,
             ];
 
             #[cfg(all(not(feature = "debug"), not(feature = "universal_fw")))]
@@ -20082,6 +20097,7 @@ impl TranslatedString {
                 "",
                 "",
                 "",
+                "Tap to wake",
             );
 
             #[cfg(all(not(feature = "debug"), not(feature = "universal_fw")))]
@@ -21313,6 +21329,7 @@ impl TranslatedString {
                 18285,
                 18285,
                 18285,
+                18296,
             ];
 
         } else if #[cfg(feature = "layout_delizia")] {
@@ -22544,6 +22561,7 @@ impl TranslatedString {
                 "",
                 "",
                 "",
+                "Tap to wake",
             );
 
             #[cfg(all(feature = "debug", feature = "universal_fw"))]
@@ -23775,6 +23793,7 @@ impl TranslatedString {
                 19506,
                 19506,
                 19506,
+                19517,
             ];
 
             #[cfg(all(feature = "debug", not(feature = "universal_fw")))]
@@ -25005,6 +25024,7 @@ impl TranslatedString {
                 "",
                 "",
                 "",
+                "Tap to wake",
             );
 
             #[cfg(all(feature = "debug", not(feature = "universal_fw")))]
@@ -26236,6 +26256,7 @@ impl TranslatedString {
                 19506,
                 19506,
                 19506,
+                19517,
             ];
 
             #[cfg(all(not(feature = "debug"), feature = "universal_fw"))]
@@ -27466,6 +27487,7 @@ impl TranslatedString {
                 "",
                 "",
                 "",
+                "Tap to wake",
             );
 
             #[cfg(all(not(feature = "debug"), feature = "universal_fw"))]
@@ -28697,6 +28719,7 @@ impl TranslatedString {
                 19506,
                 19506,
                 19506,
+                19517,
             ];
 
             #[cfg(all(not(feature = "debug"), not(feature = "universal_fw")))]
@@ -29927,6 +29950,7 @@ impl TranslatedString {
                 "",
                 "",
                 "",
+                "Tap to wake",
             );
 
             #[cfg(all(not(feature = "debug"), not(feature = "universal_fw")))]
@@ -31158,6 +31182,7 @@ impl TranslatedString {
                 19506,
                 19506,
                 19506,
+                19517,
             ];
 
         } else if #[cfg(feature = "layout_eckhart")] {
@@ -32389,6 +32414,7 @@ impl TranslatedString {
                 "This tag is empty. Continue to scan a different tag.",
                 "Non-empty N4W1 tag.",
                 "This tag is damaged. Continue to try again or scan the next tag.",
+                "Tap to wake",
             );
 
             #[cfg(all(feature = "debug", feature = "universal_fw"))]
@@ -33620,6 +33646,7 @@ impl TranslatedString {
                 20748,
                 20767,
                 20831,
+                20842,
             ];
 
             #[cfg(all(feature = "debug", not(feature = "universal_fw")))]
@@ -34850,6 +34877,7 @@ impl TranslatedString {
                 "This tag is empty. Continue to scan a different tag.",
                 "Non-empty N4W1 tag.",
                 "This tag is damaged. Continue to try again or scan the next tag.",
+                "Tap to wake",
             );
 
             #[cfg(all(feature = "debug", not(feature = "universal_fw")))]
@@ -36081,6 +36109,7 @@ impl TranslatedString {
                 20748,
                 20767,
                 20831,
+                20842,
             ];
 
             #[cfg(all(not(feature = "debug"), feature = "universal_fw"))]
@@ -37311,6 +37340,7 @@ impl TranslatedString {
                 "This tag is empty. Continue to scan a different tag.",
                 "Non-empty N4W1 tag.",
                 "This tag is damaged. Continue to try again or scan the next tag.",
+                "Tap to wake",
             );
 
             #[cfg(all(not(feature = "debug"), feature = "universal_fw"))]
@@ -38542,6 +38572,7 @@ impl TranslatedString {
                 20748,
                 20767,
                 20831,
+                20842,
             ];
 
             #[cfg(all(not(feature = "debug"), not(feature = "universal_fw")))]
@@ -39772,6 +39803,7 @@ impl TranslatedString {
                 "This tag is empty. Continue to scan a different tag.",
                 "Non-empty N4W1 tag.",
                 "This tag is damaged. Continue to try again or scan the next tag.",
+                "Tap to wake",
             );
 
             #[cfg(all(not(feature = "debug"), not(feature = "universal_fw")))]
@@ -41003,6 +41035,7 @@ impl TranslatedString {
                 20748,
                 20767,
                 20831,
+                20842,
             ];
 
         }
@@ -42598,6 +42631,7 @@ impl TranslatedString {
         (Qstr::MP_QSTR_words__sign, Self::words__sign),
         (Qstr::MP_QSTR_words__signer, Self::words__signer),
         (Qstr::MP_QSTR_words__swap, Self::words__swap),
+        (Qstr::MP_QSTR_words__tap_to_wake, Self::words__tap_to_wake),
         (Qstr::MP_QSTR_words__title_check, Self::words__title_check),
         (Qstr::MP_QSTR_words__title_done, Self::words__title_done),
         (Qstr::MP_QSTR_words__title_group, Self::words__title_group),
