@@ -261,7 +261,9 @@ pub fn merge_compile_commands(inputs: &[&Path], output: &Path) -> Result<()> {
     Ok(())
 }
 
-/// Publishes a built binary by copying it to the `published` directory with a name that includes
+/// Copies a built binary to `artifacts/pub`.
+/// The filename includes the component, model, version, git revision,
+/// and dirty state, for example `bootloader-T3W1-2.1.17-9e4bbc68-dirty.bin`.
 pub fn publish_artifact(
     binary: &Path,
     component: Component,

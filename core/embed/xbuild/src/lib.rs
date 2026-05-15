@@ -49,7 +49,9 @@ macro_rules! bail_unsupported {
 }
 
 #[macro_export]
-/// A helper macro like `build_mods!` that uses bracketed, comma-separated syntax.
+/// A helper macro to define build modules in a concise way.
+/// It takes a list of module names and optional conditions, and
+/// calls `def_module` for each module that meets the condition (if any).
 ///
 /// Usage:
 /// ```ignore
