@@ -87,18 +87,18 @@ impl CLibrary {
         self.add_sources_with_attrs(sources, None);
     }
 
-    /// Adds multiple source files from a common folder.
+    /// Adds multiple source files from a common directory (or relative to it).
     ///
     /// # Parameters
     ///
-    /// - `folder`: Path to the folder containing the sources.
-    /// - `sources`: Iterator of source file paths, each relative to the folder or absolute.
-    pub fn add_sources_from_folder<I, P>(&mut self, folder: impl AsRef<Path>, sources: I)
+    /// - `dir`: Path to the directory containing the sources.
+    /// - `sources`: Iterator of source file paths, each relative to the directory or absolute.
+    pub fn add_sources_in_dir<I, P>(&mut self, dir: impl AsRef<Path>, sources: I)
     where
         I: IntoIterator<Item = P>,
         P: AsRef<Path>,
     {
-        self.add_sources_from_folder_with_attrs(folder, sources, None);
+        self.add_sources_in_dir_with_attrs(dir, sources, None);
     }
 
     /// Adds a single C or assembly source file with per-source compile attributes.
@@ -135,18 +135,20 @@ impl CLibrary {
         }
     }
 
-    /// Adds multiple source files from a common folder with specific compile attributes.
+    /// Adds multiple source files from a common directory (or relative to it)
+    /// with specific compile attributes.
     ///
-    /// All sources will be compiled with the library-level attributes merged with the provided attributes.
+    /// All sources will be compiled with the library-level attributes merged
+    /// with the provided attributes.
     ///
     /// # Parameters
     ///
-    /// - `folder`: Path to the folder containing the sources.
-    /// - `sources`: Iterator of source file paths, each relative to the folder or absolute.
+    /// - `dir`: Path to the directory containing the sources.
+    /// - `sources`: Iterator of source file paths, each relative to the directory or absolute.
     /// - `attrs`: Optional compile attributes to apply to all sources.
-    pub fn add_sources_from_folder_with_attrs<I, P>(
+    pub fn add_sources_in_dir_with_attrs<I, P>(
         &mut self,
-        folder: impl AsRef<Path>,
+        dir: impl AsRef<Path>,
         sources: I,
         attrs: Option<CompileAttrs>,
     ) where
@@ -154,7 +156,7 @@ impl CLibrary {
         P: AsRef<Path>,
     {
         for src in sources {
-            let full_path = folder.as_ref().join(src.as_ref());
+            let full_path = dir.as_ref().join(src.as_ref());
             self.add_source_with_attrs(full_path, attrs.clone());
         }
     }

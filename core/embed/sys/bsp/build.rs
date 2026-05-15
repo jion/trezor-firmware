@@ -37,7 +37,7 @@ fn add_stm32u5_bsp(lib: &mut CLibrary) -> Result<()> {
         "bsp/stm32u5",
     ]);
 
-    lib.add_sources_from_folder(
+    lib.add_sources_in_dir(
         "../../vendor/stm32u5xx_hal_driver/Src/",
         [
             "stm32u5xx_hal.c",
@@ -83,7 +83,7 @@ fn add_stm32u5_bsp(lib: &mut CLibrary) -> Result<()> {
     );
 
     if cfg!(feature = "secure_mode") {
-        lib.add_sources_from_folder(
+        lib.add_sources_in_dir(
             "../../vendor/stm32u5xx_hal_driver/Src/",
             ["stm32u5xx_hal_rcc.c", "stm32u5xx_hal_rcc_ex.c"],
         );
@@ -113,7 +113,7 @@ fn add_stm32f4_bsp(lib: &mut CLibrary) -> Result<()> {
         "bsp/stm32f4",
     ]);
 
-    lib.add_sources_from_folder(
+    lib.add_sources_in_dir(
         "../../vendor/micropython/lib/stm32lib/STM32F4xx_HAL_Driver/Src/",
         [
             "stm32f4xx_hal.c",

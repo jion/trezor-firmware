@@ -18,7 +18,7 @@ pub fn def_module(lib: &mut CLibrary) -> Result<()> {
 
     lib.add_source("storage/storage_setup.c");
 
-    lib.add_sources_from_folder(
+    lib.add_sources_in_dir(
         "../../vendor/trezor-storage/",
         ["norcow.c", "storage.c", "storage_utils.c"],
     );

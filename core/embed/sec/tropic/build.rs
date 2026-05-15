@@ -12,7 +12,7 @@ pub fn def_module(lib: &mut CLibrary) -> Result<()> {
     if cfg!(feature = "emulator") {
         lib.add_sources(["tropic/unix/tropic01.c"]);
 
-        lib.add_sources_from_folder(&tropic_dir, ["hal/posix/tcp/libtropic_port_posix_tcp.c"]);
+        lib.add_sources_in_dir(&tropic_dir, ["hal/posix/tcp/libtropic_port_posix_tcp.c"]);
 
         lib.add_define("ABAB", Some("1"));
     } else if cfg!(feature = "mcu_stm32u5") {
@@ -25,7 +25,7 @@ pub fn def_module(lib: &mut CLibrary) -> Result<()> {
 
     lib.add_sources(["tropic/tropic.c"]);
 
-    lib.add_sources_from_folder(
+    lib.add_sources_in_dir(
         &tropic_dir,
         [
             "cal/trezor_crypto/lt_trezor_crypto_aesgcm.c",

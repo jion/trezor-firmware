@@ -8,7 +8,7 @@ fn main() -> Result<()> {
 
         lib.add_source("main.c");
 
-        lib.add_sources_from_folder(
+        lib.add_sources_in_dir(
             "../../sys/syscall/stm32",
             [
                 "syscall_context.c",

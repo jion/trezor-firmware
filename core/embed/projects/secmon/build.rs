@@ -8,7 +8,7 @@ fn main() -> Result<()> {
 
         lib.add_sources(["main.c", "header.S"]);
 
-        lib.add_sources_from_folder(
+        lib.add_sources_in_dir(
             "../../sys/smcall/stm32",
             ["smcall_dispatch.c", "smcall_probe.c", "smcall_verifiers.c"],
         );

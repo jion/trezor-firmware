@@ -98,7 +98,7 @@ fn add_crypto(lib: &mut xbuild::CLibrary) -> Result<()> {
         .with_flag("-ftrivial-auto-var-init=zero")
         .with_flag("-ffreestanding");
 
-    lib.add_sources_from_folder_with_attrs(
+    lib.add_sources_in_dir_with_attrs(
         crypto_path,
         [
             "address.c",
@@ -162,7 +162,7 @@ fn add_crypto(lib: &mut xbuild::CLibrary) -> Result<()> {
     );
 
     if cfg!(feature = "emulator") {
-        lib.add_sources_from_folder_with_attrs(
+        lib.add_sources_in_dir_with_attrs(
             crypto_path,
             ["rand_insecure.c"],
             Some(crypto_attrs.clone()),
@@ -170,7 +170,7 @@ fn add_crypto(lib: &mut xbuild::CLibrary) -> Result<()> {
     }
 
     if cfg!(feature = "universal_fw") {
-        lib.add_sources_from_folder_with_attrs(
+        lib.add_sources_in_dir_with_attrs(
             crypto_path,
             [
                 "cardano.c",
@@ -192,7 +192,7 @@ fn add_crypto(lib: &mut xbuild::CLibrary) -> Result<()> {
     if cfg!(feature = "aes_gcm") {
         lib.add_defines([("AES_VAR", None), ("USE_AES_GCM", Some("1"))]);
 
-        lib.add_sources_from_folder_with_attrs(
+        lib.add_sources_in_dir_with_attrs(
             crypto_path,
             ["aes/gf128mul.c", "aes/aesgcm.c"],
             Some(crypto_attrs.clone()),
@@ -200,11 +200,7 @@ fn add_crypto(lib: &mut xbuild::CLibrary) -> Result<()> {
     }
 
     if cfg!(feature = "noise") {
-        lib.add_sources_from_folder_with_attrs(
-            crypto_path,
-            ["noise.c"],
-            Some(crypto_attrs.clone()),
-        );
+        lib.add_sources_in_dir_with_attrs(crypto_path, ["noise.c"], Some(crypto_attrs.clone()));
     }
 
     if cfg!(feature = "secp256k1_zkp") {
@@ -232,14 +228,14 @@ fn add_crypto(lib: &mut xbuild::CLibrary) -> Result<()> {
         } else {
             lib.add_define("SECP256K1_CONTEXT_SIZE", Some("180"));
             lib.add_define("USE_EXTERNAL_ASM", None);
-            lib.add_sources_from_folder(secp256k1_path, ["src/asm/field_10x26_arm.s"]);
+            lib.add_sources_in_dir(secp256k1_path, ["src/asm/field_10x26_arm.s"]);
         }
 
         let secp256k1_attrs = xbuild::CompileAttrs::new()
             .with_flag("-ffreestanding")
             .with_flag("-Wno-unused-function");
 
-        lib.add_sources_from_folder_with_attrs(
+        lib.add_sources_in_dir_with_attrs(
             secp256k1_path,
             [
                 "src/secp256k1.c",
@@ -249,7 +245,7 @@ fn add_crypto(lib: &mut xbuild::CLibrary) -> Result<()> {
             Some(secp256k1_attrs.clone()),
         );
 
-        lib.add_sources_from_folder_with_attrs(
+        lib.add_sources_in_dir_with_attrs(
             crypto_path,
             ["zkp_context.c", "zkp_ecdsa.c", "zkp_bip340.c"],
             Some(secp256k1_attrs.clone()),
@@ -267,7 +263,7 @@ fn add_crypto(lib: &mut xbuild::CLibrary) -> Result<()> {
             .with_flag("-Wno-incompatible-pointer-types")
             .with_flag("-ftrivial-auto-var-init=zero");
 
-        lib.add_sources_from_folder_with_attrs(
+        lib.add_sources_in_dir_with_attrs(
             sphincsplus_path,
             [
                 "address.c",
@@ -293,7 +289,7 @@ fn add_crypto(lib: &mut xbuild::CLibrary) -> Result<()> {
             ("MLD_CONFIG_NO_RANDOMIZED_API", Some("1")),
         ]);
 
-        lib.add_sources_from_folder_with_attrs(
+        lib.add_sources_in_dir_with_attrs(
             mldsa_path,
             [
                 "src/fips202/fips202.c",
@@ -317,5 +313,5 @@ fn add_uzlib(lib: &mut xbuild::CLibrary) {
 
     lib.add_include(uzlib_path);
 
-    lib.add_sources_from_folder(uzlib_path, ["adler32.c", "crc32.c", "tinflate.c"]);
+    lib.add_sources_in_dir(uzlib_path, ["adler32.c", "crc32.c", "tinflate.c"]);
 }

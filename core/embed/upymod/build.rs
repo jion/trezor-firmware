@@ -112,13 +112,9 @@ fn main() -> Result<()> {
         let attrs =
             cfg!(not(feature = "emulator")).then(|| xbuild::CompileAttrs::new().with_flag("-O3"));
 
-        lib.add_sources_from_folder_with_attrs(
-            mpy_dir,
-            ["py/gc.c", "py/pystack.c", "py/vm.c"],
-            attrs,
-        );
+        lib.add_sources_in_dir_with_attrs(mpy_dir, ["py/gc.c", "py/pystack.c", "py/vm.c"], attrs);
 
-        lib.add_sources_from_folder(
+        lib.add_sources_in_dir(
             mpy_dir,
             [
                 "extmod/modubinascii.c",
@@ -240,7 +236,7 @@ fn main() -> Result<()> {
             // calls STATIC functions in other modules
             lib.add_private_define("STATIC", Some(""));
 
-            lib.add_sources_from_folder(
+            lib.add_sources_in_dir(
                 mpy_dir,
                 [
                     "extmod/vfs_posix_file.c",
@@ -266,9 +262,9 @@ fn main() -> Result<()> {
                 ],
             );
         } else if cfg!(feature = "mcu_stm32") {
-            lib.add_sources_from_folder("../projects/firmware", ["mphalport.c", "nlrthumb.c"]);
+            lib.add_sources_in_dir("../projects/firmware", ["mphalport.c", "nlrthumb.c"]);
 
-            lib.add_sources_from_folder(
+            lib.add_sources_in_dir(
                 mpy_dir,
                 [
                     "ports/stm32/gccollect.c",
@@ -304,7 +300,7 @@ fn main() -> Result<()> {
         if cfg!(not(feature = "emulator")) {
             // This file must not be preprocessed in MpyBuilder so it is added here
             // after the build_genhdr step
-            lib.add_sources_from_folder(mpy_dir, ["shared/runtime/gchelper_m3.s"]);
+            lib.add_sources_in_dir(mpy_dir, ["shared/runtime/gchelper_m3.s"]);
         }
 
         Ok(())

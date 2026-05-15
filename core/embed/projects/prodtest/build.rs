@@ -20,7 +20,7 @@ fn main() -> Result<()> {
             }
         }
 
-        lib.add_sources_from_folder(
+        lib.add_sources_in_dir(
             "cmd",
             [
                 "common.c",
@@ -53,7 +53,7 @@ fn main() -> Result<()> {
         );
 
         if cfg!(not(feature = "emulator")) {
-            lib.add_sources_from_folder(
+            lib.add_sources_in_dir(
                 "cmd",
                 [
                     "prodtest_ble.c",

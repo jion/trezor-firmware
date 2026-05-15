@@ -11,7 +11,7 @@ Build scripts use one of two entry points:
 ```rust
 // Library crates — compile a static .a archive:
 xbuild::build(|lib| {
-    lib.add_sources_from_folder(&src, ["driver.c"]);
+    lib.add_sources_in_dir(&src, ["driver.c"]);
     lib.add_include(&src.join("include"));
     Ok(())
 })?;
@@ -19,7 +19,7 @@ xbuild::build(|lib| {
 // Project (top-level) crates — compile and link a binary:
 xbuild::build_and_link("firmware", |lib| {
     lib.import_lib("io")?;
-    lib.add_sources_from_folder(&src, ["main.c"]);
+    lib.add_sources_in_dir(&src, ["main.c"]);
     Ok(())
 })?;
 ```
@@ -64,7 +64,7 @@ The central type is `CLibrary`, which represents one C library being assembled b
 
 Unless noted otherwise, paths passed to `xbuild` are interpreted relative to the current crate root. Absolute paths are also supported.
 
-- Add source files with `add_source()`, `add_sources()`, or `add_sources_from_folder()`.
+- Add source files with `add_source()`, `add_sources()`, or `add_sources_in_dir()`.
 - Add include paths with `add_include()` and `add_includes()`.
 - Add preprocessor defines with `add_define()` and `add_defines()`.
 - Import another xbuild-based C library crate with `import_lib()`.
@@ -76,7 +76,7 @@ lib.import_lib("sys");
 lib.import_external_lib("libjpeg", false)?;
 lib.add_include("src/include");
 lib.add_define("USE_DMA", Some("1"));
-lib.add_sources_from_folder("src", ["main.c", "util.c"]);
+lib.add_sources_in_dir("src", ["main.c", "util.c"]);
 
 lib.add_rust_bindings(|builder| 
     Ok(builder

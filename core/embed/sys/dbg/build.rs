@@ -43,7 +43,7 @@ fn def_system_view(lib: &mut CLibrary) {
 
     lib.add_includes(["dbg/stm32/systemview/config", "dbg/stm32/systemview/segger"]);
 
-    lib.add_sources_from_folder(
+    lib.add_sources_in_dir(
         "dbg/stm32/systemview",
         [
             "config/SEGGER_SYSVIEW_Config_NoOS.c",

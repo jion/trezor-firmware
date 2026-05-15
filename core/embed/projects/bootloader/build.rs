@@ -68,7 +68,7 @@ fn main() -> Result<()> {
 
         // nanopb library
         lib.add_include("../../../vendor/nanopb");
-        lib.add_sources_from_folder(
+        lib.add_sources_in_dir(
             "../../../vendor/nanopb/",
             ["pb_common.c", "pb_decode.c", "pb_encode.c"],
         );

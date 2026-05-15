@@ -206,7 +206,7 @@ impl CLibrary {
             println!("cargo:rustc-link-arg=-T{target_ld}");
             println!("cargo:rerun-if-changed={target_ld}");
 
-            // Generate a map file for the final binary in the same folder
+            // Generate a map file for the final binary in the same directory
             // as the final binary.
             let out_dir = PathBuf::from(env::var("OUT_DIR").unwrap());
             let map_file = out_dir.join(format!("../../../{package_name}.map"));
@@ -220,7 +220,7 @@ impl CLibrary {
 
             if binary_type == "secmon" {
                 // Generate an import library for the CMSE veneer functions
-                // in the same folder as the final binary. The Kernel will link
+                // in the same directory as the final binary. The Kernel will link
                 // against this import library to call the secure monitor API.
 
                 let implib_file = out_dir.join("../../../secmon_api.o");

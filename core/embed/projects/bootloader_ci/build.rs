@@ -34,7 +34,7 @@ fn main() -> Result<()> {
 
         let nanopb_dir = "../../../vendor/nanopb";
         lib.add_include(nanopb_dir);
-        lib.add_sources_from_folder(nanopb_dir, ["pb_common.c", "pb_decode.c", "pb_encode.c"]);
+        lib.add_sources_in_dir(nanopb_dir, ["pb_common.c", "pb_decode.c", "pb_encode.c"]);
 
         Ok(())
     })
