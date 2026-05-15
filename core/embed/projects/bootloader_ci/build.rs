@@ -10,7 +10,7 @@ fn main() -> Result<()> {
             ("PB_FIELD_16BIT", Some("1")),
             ("PB_ENCODE_ARRAYS_UNPACKED", Some("1")),
             ("PB_VALIDATE_UTF8", Some("1")),
-        ]);        
+        ]);
 
         lib.add_sources([
             "bootui.c",

@@ -1405,6 +1405,7 @@ dependencies = [
  "anyhow",
  "cargo_metadata",
  "clap",
+ "owo-colors",
  "serde_json",
  "tempfile",
 ]

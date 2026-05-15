@@ -1,4 +1,5 @@
 use anyhow::{Context, Result, ensure};
+use owo_colors::OwoColorize;
 use std::process;
 
 use crate::{
@@ -10,9 +11,12 @@ pub fn build(args: BuildArgs) -> Result<()> {
     build_impl(args, false)?;
 
     if args.storage_insecure_testing_mode {
-        println!("\x1b[1;33m");
-        println!("STORAGE_INSECURE_TESTING_MODE enabled, DO NOT USE");
-        println!("\x1b[0m");
+        println!(
+            "{}",
+            "STORAGE_INSECURE_TESTING_MODE enabled, DO NOT USE"
+                .yellow()
+                .bold()
+        );
     }
 
     Ok(())
@@ -139,7 +143,7 @@ fn run_cargo_subcommand(subcommand: &str, args: &BuildArgs) -> Result<()> {
 
     let component_name = format!("{:?}", args.component).to_lowercase();
     println!("xtask: Running {} on `{}`", subcommand, component_name);
-    println!("\x1b[1;90m{}\x1b[0m", command_args_to_string(&cmd));
+    println!("{}", command_args_to_string(&cmd).bold().dimmed());
 
     let status = cmd
         .status()

@@ -71,12 +71,18 @@ io = { path = "io" }
 upymod = { path = "upymod" }
 trezor_lib = { path = "rust", default-features = false }
 
+# Dev-dependencies
+
 anyhow = "1.0"
 bindgen = { version = "0.72.1", default-features = false, features = ["runtime"] }
 cc = "1.0.69"
 color-eyre = "0.6.5"
 glob = "0.3.0"
 hex = "0.4.3"
-serde_json = "1.0.96"
+serde_json = "1.0.145"
+rand = { version = "0.10.1", default-features = false }
+owo-colors = "4.3.0"
+cargo_metadata = "0.23.1"
+clap = "4.6.0"
 
 xbuild = { path = "xbuild" }
