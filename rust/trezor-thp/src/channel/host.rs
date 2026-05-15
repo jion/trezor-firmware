@@ -473,7 +473,7 @@ impl<C: CredentialStore, B: Backend> ChannelOpen<C, B> {
         log::debug!("[{:04x}] Handshake complete.", self.channel_id());
         Ok(match self.state {
             HandshakeState::Finished { pairing_state } => {
-                self.channel.pairing_state = pairing_state;
+                self.channel.pairing_state = Some(pairing_state);
                 self.channel
             }
             _ => return Err(Error::unexpected_input()),

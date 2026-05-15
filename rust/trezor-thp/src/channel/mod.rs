@@ -149,7 +149,7 @@ pub struct Channel<R: Role, B: Backend> {
     send_ack: Option<SyncBits>,
     send_state: SendState<R>,
     receive_state: ReceiveState<R>,
-    pairing_state: PairingState,
+    pairing_state: Option<PairingState>,
 }
 
 impl<R: Role, B: Backend> Channel<R, B> {
@@ -161,7 +161,7 @@ impl<R: Role, B: Backend> Channel<R, B> {
             send_ack: None,
             send_state: SendState::Idle,
             receive_state: ReceiveState::Idle,
-            pairing_state: PairingState::Unpaired,
+            pairing_state: Some(PairingState::Unpaired),
         }
     }
 
@@ -177,11 +177,19 @@ impl<R: Role, B: Backend> Channel<R, B> {
         self.noise.as_ref().unwrap().handshake_hash()
     }
 
-    /// Returns the channel pairing state at the end of the handshake.
-    /// This is read-only attribute to inform the application whether it needs to perform
-    /// pairing, or can directly transition to encrypted transport state.
-    pub fn handshake_pairing_state(&self) -> PairingState {
+    /// Returns the channel pairing state.
+    /// If `Some`, the wrapped value is the pairing state at the end of the handshake
+    /// and means that the channel is in the credential or pairing phase.
+    /// Is `None` if [`Self::end_pairing`] was called and the channel is in encrypted
+    /// transport state.
+    pub fn pairing_state(&self) -> Option<PairingState> {
         self.pairing_state
+    }
+
+    /// Application should call this whenever transitioning to the encrypted transport
+    /// state.
+    pub fn end_pairing(&mut self) {
+        self.pairing_state = None
     }
 
     pub fn remote_static_pubkey(&self) -> &[u8; PUBKEY_LEN] {
