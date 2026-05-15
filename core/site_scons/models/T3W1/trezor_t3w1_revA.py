@@ -226,6 +226,7 @@ def configure(
         defines += [("USE_TROPIC", "1")]
         defines += [("LT_USE_TREZOR_CRYPTO", "1")]
         defines += [("LT_HELPERS", "1")]
+        defines += [("LT_USE_INT_PIN", "1")]
 
         paths += ["vendor/libtropic/TROPIC01_fw_update_files/boot_v_1_0_1/fw_v_1_0_0"]
         defines += [("ABAB", "1")]

@@ -196,6 +196,20 @@ lt_ret_t lt_port_delay(lt_l2_state_t *s2, uint32_t ms) {
   return LT_OK;
 }
 
+lt_ret_t lt_port_delay_on_int(lt_l2_state_t *s2, uint32_t ms) {
+  uint32_t time_initial = HAL_GetTick();
+  uint32_t time_actual;
+
+  while ((HAL_GPIO_ReadPin(TROPIC01_INT_PORT, TROPIC01_INT_PIN) == 0)) {
+    time_actual = HAL_GetTick();
+    if ((time_actual - time_initial) > ms) {
+      return LT_L1_INT_TIMEOUT;
+    }
+  }
+
+  return LT_OK;
+}
+
 lt_ret_t lt_port_random_bytes(lt_l2_state_t *s2, void *buff, size_t count) {
   (void)s2;
 
