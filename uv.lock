@@ -8,11 +8,12 @@ resolution-markers = [
 ]
 
 [options]
-exclude-newer = "2026-04-14T17:11:22.998829178Z"
+exclude-newer = "2026-04-15T09:23:46.282963638Z"
 exclude-newer-span = "P30D"
 
 [options.exclude-newer-package]
 urllib3 = "2026-05-07T16:13:17.152Z"
+cryptography = "2026-05-04T22:59:29.62Z"
 
 [[package]]
 name = "astroid"
