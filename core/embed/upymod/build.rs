@@ -1209,7 +1209,7 @@ impl<'a> MpyBuilder<'a> {
             files.add(src, "trezor/enums/Zcash*.py")?;
         }
 
-        if cfg!(not(feature = "pyopt")) && cfg!(not(feature = "emulator")) {
+        if cfg!(not(feature = "pyopt")) && cfg!(feature = "emulator") {
             files.add(src, "prof/*.py")?;
         }
 
