@@ -7,7 +7,7 @@ KEY_REQUIRED: object
 KEY_REQUIRED_UNLOCK: object
 FAILED: object
 MAX_CREDENTIAL_LEN: int
-MAX_DEVICE_PROPERTIES_LEN: int
+MAX_DEVICE_PROPERTIES_LEN: intF
 
 
 # rust/src/thp/micropython.rs
