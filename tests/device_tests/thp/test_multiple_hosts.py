@@ -78,7 +78,7 @@ def test_concurrent_handshakes_busy_retries(client: Client) -> None:
 
 
 def test_concurrent_channels(test_ctx: TrezorTestContext) -> None:
-    MAX = 8
+    MAX = 10
     channels = []
 
     # Open MAX+1 channels
